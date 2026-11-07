@@ -17,5 +17,6 @@ import { ConversationStoreService } from "./conversation-store.service";
   ],
   controllers: [ConversationsController],
   providers: [ConversationsService, ConversationStoreService],
+  exports: [ConversationStoreService],
 })
 export class ConversationsModule {}

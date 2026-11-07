@@ -131,6 +131,10 @@ developer database. Fixtures are qualified by the run's unique adult email.
 - API docs: http://localhost:3001/docs
 - Health: http://localhost:3001/health
 
+## Optional server avatar voices
+
+See [Phase 9 enhanced voices](phase9-enhanced-voices.md): set `SPEECH_SERVICE_URL`/`SPEECH_SERVICE_TOKEN`, run `pnpm speech:models` once and `pnpm speech:dev` beside `pnpm dev`. Sidecar tests: `pnpm speech:test`.
+
 ## Browser voice setup
 
 No speech packages, models or keys are required. Use localhost or HTTPS and an available supported desktop Chrome. Local-only recognition requires a real on-device API and an already-installed English/Spanish pack; unsupported/policy-blocked/missing-pack states keep typing available. To demonstrate recognition when local is unavailable, use **Adultos**, read the vendor-processing notice and explicitly select browser-service mode. Return using in-app links; reload resets this choice. Browser microphone permissions and vendor/network availability still determine whether recognition works. No automatic pack installation or remote fallback.

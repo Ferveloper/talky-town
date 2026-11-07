@@ -6,12 +6,14 @@ import { BookOpen, LogOut, ShieldCheck, Users } from "lucide-react";
 import type { AdultIdentity } from "@talkytown/shared";
 import { api, errorText } from "@/lib/api";
 import { clearBrowserSession, sweepPending } from "@/lib/pending";
-import type { RecognitionMode } from "@/lib/speech/contracts";
+import type { RecognitionMode, VoiceSource } from "@/lib/speech/contracts";
 type AppState = {
   adult: AdultIdentity;
   vocabulary: Map<string, string[]>;
   recognitionMode: RecognitionMode;
   setRecognitionMode: (mode: RecognitionMode) => void;
+  voiceSource: VoiceSource;
+  setVoiceSource: (source: VoiceSource) => void;
 };
 const Context = createContext<AppState | null>(null);
 export function useAdult() {
@@ -27,6 +29,10 @@ export function AppShell({ adult, children }: { adult: AdultIdentity; children: 
   const [speechChoice, setSpeechChoice] = useState<{ owner: string; mode: RecognitionMode }>();
   const recognitionMode = speechChoice?.owner === adult.id ? speechChoice.mode : "local-only";
   const setRecognitionMode = (mode: RecognitionMode) => setSpeechChoice({ owner: adult.id, mode });
+  // Same isolation as recognition: memory only, per authenticated identity, cleared on exit.
+  const [voiceChoice, setVoiceChoice] = useState<{ owner: string; source: VoiceSource }>();
+  const voiceSource = voiceChoice?.owner === adult.id ? voiceChoice.source : "auto";
+  const setVoiceSource = (source: VoiceSource) => setVoiceChoice({ owner: adult.id, source });
   useEffect(() => {
     try {
       sweepPending(sessionStorage, Date.now(), adult.id);
@@ -35,11 +41,13 @@ export function AppShell({ adult, children }: { adult: AdultIdentity; children: 
     }
     vocabulary.clear();
     setSpeechChoice(undefined);
+    setVoiceChoice(undefined);
   }, [adult.id, vocabulary]);
   useEffect(() => {
     const clear = () => {
       vocabulary.clear();
       setSpeechChoice(undefined);
+      setVoiceChoice(undefined);
     };
     window.addEventListener("talkytown:auth-expired", clear);
     window.addEventListener("talkytown:session-cleared", clear);
@@ -62,7 +70,16 @@ export function AppShell({ adult, children }: { adult: AdultIdentity; children: 
     }
   }
   return (
-    <Context.Provider value={{ adult, vocabulary, recognitionMode, setRecognitionMode }}>
+    <Context.Provider
+      value={{
+        adult,
+        vocabulary,
+        recognitionMode,
+        setRecognitionMode,
+        voiceSource,
+        setVoiceSource,
+      }}
+    >
       <header className="site-header">
         <Link className="brand" href="/profiles">
           <BookOpen aria-hidden />

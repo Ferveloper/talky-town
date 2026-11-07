@@ -5,6 +5,7 @@ export * from "./conversation-contracts";
 export * from "./provider-contracts";
 export * from "./frontend-contracts";
 export * from "./safety-response-templates";
+export * from "./speech-contracts";
 
 export type LearningLevel = "starter" | "explorer" | "hero";
 

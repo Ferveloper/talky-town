@@ -28,6 +28,9 @@
     "db:validate": "dotenv -e .env -e .env.example -- prisma validate --schema apps/api/prisma/schema.prisma",
     "db:studio": "dotenv -e .env -e .env.example -- prisma studio --schema apps/api/prisma/schema.prisma",
     "e2e": "node scripts/run-e2e.mjs",
+    "speech:models": "uv --directory apps/speech run python scripts/download_models.py kokoro",
+    "speech:dev": "dotenv -e .env -e .env.example -- uv --directory apps/speech run --extra kokoro --extra edge python -m talkytown_speech",
+    "speech:test": "uv --directory apps/speech run pytest -q",
     "clean": "turbo clean && rm -rf node_modules"
   },
   "devDependencies": {

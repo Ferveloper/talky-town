@@ -866,3 +866,5 @@ integration and deduplication of reward celebrations.
 ## Phase 9 implemented scope
 
 Level 1 adds native browser STT/TTS, explicit review/confirmation, manual safe avatar playback, actual listening/speaking states, controlled failures and complete text fallback. Local-only capability verification is mandatory; informed browser-service selection is ephemeral and adult-facing. English en-US and explicit Spanish es-ES recognition are independent. No speech-to-speech AI, pronunciation scoring, voice reward bonus, audio storage, Prisma changes or model/cloud dependency. Level 2 is deferred until Level 1 acceptance and separate authorization. See the Phase 9 implementation report for actual validation status.
+
+Level 2 adds optional server avatar voices (Kokoro and Pocket TTS locally, Microsoft Edge online by explicit adult choice) through a separate Python sidecar, with local fallbacks and no storage. Out of scope: cloud STT, speech-to-speech, streaming, cloning, autoplay and pronunciation scoring.

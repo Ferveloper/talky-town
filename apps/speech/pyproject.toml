@@ -1,0 +1,49 @@
+[project]
+name = "talkytown-speech"
+version = "0.1.0"
+description = "Optional TalkyTown avatar speech synthesis sidecar (Phase 9 Level 2)."
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
+  "pydantic>=2.7,<3",
+]
+
+[project.optional-dependencies]
+# Local CPU synthesis. Model files are downloaded explicitly by scripts/download_models.py.
+kokoro = ["kokoro-onnx>=0.5,<0.7", "numpy>=2"]
+# Local CPU synthesis. Weights are gated on Hugging Face (accept terms + HF token).
+pocket = ["pocket-tts>=4,<5", "numpy>=2"]
+# Optional cloud provider: unofficial Microsoft Edge online voices. Disabled by default.
+edge = ["edge-tts>=7.3,<8"]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6", "numpy>=2"]
+
+[tool.uv]
+package = false
+
+# Linux wheels from PyPI pull CUDA; Windows/macOS PyPI wheels are already CPU-only.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

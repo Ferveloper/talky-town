@@ -14,7 +14,11 @@ type Options = {
   login?: boolean;
   logout?: boolean;
   long?: boolean;
+  /** Success responses are audio, passed through without caching (Phase 9 Level 2). */
+  audio?: boolean;
 };
+const audioTypes = ["audio/wav", "audio/mpeg"];
+const maxAudio = 20 * 1024 * 1024;
 
 export function backendUrl(path: string) {
   return new URL(path, process.env.TALKYTOWN_API_URL || "http://localhost:3001").toString();
@@ -111,6 +115,16 @@ export function handler(options: Options) {
           ...(token && !options.public ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
+      if (options.audio && upstream.ok) {
+        const type = upstream.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
+        const audio = Buffer.from(await upstream.arrayBuffer());
+        if (!audioTypes.includes(type) || !audio.byteLength || audio.byteLength > maxAudio)
+          return result({ code: "INVALID_RESPONSE" }, 502);
+        return new NextResponse(audio, {
+          status: 200,
+          headers: { ...cacheHeaders, "Content-Type": type, "X-Content-Type-Options": "nosniff" },
+        });
+      }
       let data: Record<string, unknown>;
       try {
         const value: unknown = await upstream.json();

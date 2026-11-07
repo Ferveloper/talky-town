@@ -86,7 +86,7 @@ export function ConversationScreen({
   );
 }
 function ScopedConversation({ profileId, sessionId }: { profileId: string; sessionId: string }) {
-  const { adult, vocabulary, recognitionMode = "local-only" } = useAdult();
+  const { adult, vocabulary, recognitionMode = "local-only", voiceSource = "auto" } = useAdult();
   const [profile, setProfile] = useState<ChildProfileResponse>();
   const [session, setSession] = useState<SessionResponse>();
   const [turns, setTurns] = useState<TurnResponse[]>([]);
@@ -103,7 +103,7 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
   const composer = useRef<HTMLTextAreaElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
-  const output = useSpeechOutput(profile?.avatarCode || "luna");
+  const output = useSpeechOutput(profile?.avatarCode || "luna", sessionId, voiceSource);
   const input = useSpeechInput(recognitionMode, phase === "ready" && !pending, (value) => {
     if (value || inputMode === "voice") {
       setText(value);

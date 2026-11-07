@@ -150,3 +150,44 @@ Final mobile review identified a tall sticky composer overlapping the reply at 3
 - `packages/shared/src/index.ts`
 - `packages/shared/src/safety-response-templates.ts`
 - `README.md`
+
+## Level 2 — Enhanced avatar voices (in progress)
+
+Branch `feat/phase-9-enhanced-tts` from `develop` at `1223684`. Design: [ADR 0016](../architecture/adr/0016-server-avatar-voices.md); setup and licences: [enhanced voices](../setup/phase9-enhanced-voices.md).
+
+### Implemented
+
+- `apps/speech`: Python 3.12 FastAPI sidecar (uv, locked) with Kokoro (kokoro-onnx int8), Pocket TTS (catalogue voices only) and edge-tts providers, a fixed avatar/locale voice catalogue, bearer token, 2000-character bound, single CPU slot held until work ends, controlled error codes, no body logging, pinned SHA-256 model download script and a benchmark script.
+- `apps/api/src/speech`: `GET /speech/providers` and `POST /conversations/sessions/:id/turns/:turnId/speech` (`{ provider }` only). Text comes from PostgreSQL after ownership, avatar-role and response-boundary safety checks; audio returned `private, no-store`; nothing persisted. Optional config validated at startup (`SPEECH_SERVICE_URL`, `SPEECH_SERVICE_TOKEN`, `SPEECH_TIMEOUT_MS`).
+- Web: BFF audio passthrough, `ServerSynthesis` (identifier-only requests, in-click audio unlock, bounded in-memory replay, abort/timeout, purge on navigation/page hide/logout/expiry), fallback chain `voicePlan` (Kokoro → Pocket → local browser voice → text; cloud only by explicit choice; failed server voice skipped locally), "Voz: …" source label with Pocket attribution, and **Adultos → Voz del acompañante** (memory-only, per identity).
+- CI: new `Speech sidecar (Python 3.12)` job (fakes only). Playwright: `scripts/e2e-speech.cjs` stand-in plus `server-voice.spec.ts`. Docker Compose `speech` profile.
+
+### Automated results (local, Node 24 / Windows)
+
+| Suite                                       | Result                                                 |
+| ------------------------------------------- | ------------------------------------------------------ |
+| API unit/HTTP                               | 502 passed (14 new speech)                             |
+| Web unit/component                          | 100 passed (20 new)                                    |
+| ai-core / shared                            | 41 / 5 passed                                          |
+| Sidecar pytest                              | 26 passed; ruff clean                                  |
+| Typecheck, lint, Prettier, production build | Pass                                                   |
+| PostgreSQL integration                      | 153 passed                                             |
+| Five-viewport Playwright                    | 96 passed, 4 existing skips (15 new server-voice runs) |
+
+### Benchmark (Intel i5-1135G7, 4C/8T, 16 GB, no GPU)
+
+Fixed fictional corpus: 4 English replies (61–146 characters) and 2 Spanish support-style sentences, `scripts/benchmark.py`.
+
+| Provider                  | Load                                                                  | Median synthesis | Max                   | Real-time factor | Peak RSS |
+| ------------------------- | --------------------------------------------------------------------- | ---------------- | --------------------- | ---------------- | -------- |
+| Kokoro int8 (CPU)         | 3.0–4.2 s                                                             | 2.1–2.5 s        | 4.4–4.7 s (146 chars) | 0.50–0.62        | ~440 MB  |
+| Edge online               | 0.9–1.2 s                                                             | 1.2–1.8 s        | 1.7–1.9 s             | n/a (network)    | —        |
+| Pocket TTS (CPU, PyTorch) | 110 s first run (includes gated download of English + Spanish models) | 4.0 s            | 6.7 s (146 chars)     | 0.71–0.87        | ~1.47 GB |
+
+Pocket TTS was verified with an operator read token after accepting the Hugging Face conditions (a fine-grained token without repository access was correctly denied). It is about twice as slow as Kokoro end to end and uses about three times the memory; its upstream `generate_audio_stream` could reduce first-audio latency but is not used because the service returns whole files. Kokoro produces whole utterances (no streaming), so first audio equals total synthesis time: about 2 s for typical short replies and ~4.5 s for long ones. This sits at the approved ~2 s threshold; sentence chunking is the documented next step if listening tests confirm the wait is noticeable. Human listening scores (naturalness, pronunciation, child suitability, text adherence) are pending; samples are generated locally in `apps/speech/samples/` (git-ignored). The default automatic choice remains Kokoro until those scores are recorded.
+
+### Pending before Level 2 acceptance
+
+- Human listening rubric for Kokoro, Pocket TTS and Edge samples.
+- Real-device check: Chrome with sidecar running (Kokoro English and Spanish, Replay, Stop, cancellation on navigation; Edge online after explicit adult choice).
+- Final security/privacy review of the speech endpoint and sidecar.
