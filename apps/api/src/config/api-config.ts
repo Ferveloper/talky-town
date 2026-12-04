@@ -27,8 +27,18 @@ export function validateApiConfig(config: Record<string, unknown>): Record<strin
   return { ...config, API_PORT: port, DEMO_AUTH_ENABLED: config.DEMO_AUTH_ENABLED ?? "true" };
 }
 
+/**
+ * Default API → sidecar deadline. Timeouts must nest so each outer layer still sees the inner
+ * layer's controlled error: sidecar 55 s (queue 10 s + synthesis 45 s) < API 60 s <
+ * web PREPARE_MS 70 s < BFF operation timeout 150 s.
+ */
+export const DEFAULT_SPEECH_TIMEOUT_MS = 60_000;
+
 /** Optional Phase 9 Level 2 sidecar. Empty URL keeps server voices disabled. */
 function validateSpeechConfig(config: Record<string, unknown>) {
+  // An empty variable (`SPEECH_TIMEOUT_MS=`) means "use the default", never 0.
+  if (config.SPEECH_TIMEOUT_MS === undefined || String(config.SPEECH_TIMEOUT_MS).trim() === "")
+    config.SPEECH_TIMEOUT_MS = DEFAULT_SPEECH_TIMEOUT_MS;
   const url = config.SPEECH_SERVICE_URL;
   if (url === undefined || url === "") {
     delete config.SPEECH_SERVICE_URL;
@@ -42,10 +52,13 @@ function validateSpeechConfig(config: Record<string, unknown>) {
   }
   if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password)
     throw new Error("SPEECH_SERVICE_URL must be an http(s) URL without credentials.");
+  // A path prefix is supported (paths are joined relative to it); query or hash are not.
+  if (parsed.search || parsed.hash || /[?#]/.test(String(url)))
+    throw new Error("SPEECH_SERVICE_URL must not contain a query or hash.");
   const token = config.SPEECH_SERVICE_TOKEN;
   if (typeof token !== "string" || token.trim().length < 32 || /[\r\n]/.test(token))
     throw new Error("SPEECH_SERVICE_TOKEN must have at least 32 characters.");
-  const timeout = Number(config.SPEECH_TIMEOUT_MS ?? 50_000);
+  const timeout = Number(config.SPEECH_TIMEOUT_MS);
   if (!Number.isInteger(timeout) || timeout < 1000 || timeout > 300_000)
     throw new Error("Invalid SPEECH_TIMEOUT_MS.");
   config.SPEECH_TIMEOUT_MS = timeout;

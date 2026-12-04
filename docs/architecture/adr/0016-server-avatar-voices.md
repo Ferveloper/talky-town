@@ -17,11 +17,11 @@ better voices and error handling without turning Phase 9 into speech-to-speech A
 Add an optional Python 3.12 FastAPI sidecar, `apps/speech`, with three providers behind one
 contract (`/health`, `/v1/providers`, `/v1/synthesize`):
 
-| Provider                          | Processing                           | Notes                                                                                            |
-| --------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| Kokoro-82M via kokoro-onnx (int8) | Local CPU on the TalkyTown host      | Apache-2.0 weights, not gated; files downloaded explicitly with pinned SHA-256                   |
-| Pocket TTS (Kyutai)               | Local CPU on the TalkyTown host      | CC-BY-4.0 weights, gated on Hugging Face; separate English/Spanish models; catalogue voices only |
-| edge-tts                          | Cloud (Microsoft Edge online voices) | Unofficial, undocumented access; opt-in only, never automatic, never in CI                       |
+| Provider                          | Processing                           | Notes                                                                                   |
+| --------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
+| Kokoro-82M via kokoro-onnx (int8) | Local CPU on the TalkyTown host      | Apache-2.0 weights, not gated; files downloaded explicitly with pinned SHA-256          |
+| Pocket TTS (Kyutai)               | Local CPU on the TalkyTown host      | CC-BY-4.0 weights, gated on Hugging Face; English only (licensed catalogue voices only) |
+| edge-tts                          | Cloud (Microsoft Edge online voices) | Unofficial, undocumented access; opt-in only, never automatic, never in CI              |
 
 The browser never sends text. It calls
 `POST /conversations/sessions/:id/turns/:turnId/speech` with `{ provider }` only. NestJS reads
@@ -43,13 +43,25 @@ local browser voice → readable text. A failed server voice is skipped for the 
 conversation and the chain continues locally; it never escalates to the cloud. Microsoft Edge
 online is used only after the adult explicitly selects it, with a notice that reply text leaves
 the server for an unofficial Microsoft service that may stop working. This is not verified
-parental consent.
+parental consent. **Accepted limitation:** the API trusts the provider named by the
+authenticated adult's client; it does not store or verify a consent record server-side, so the
+opt-in is enforced by the web client only. Regardless of that choice, reviewed safety responses
+(`isReviewedSafetyResponse`) never go to the cloud: the client voices them with the automatic
+local order and the API refuses them with `422 SPEECH_CLOUD_NOT_ALLOWED`.
 
 The sidecar binds to 127.0.0.1 by default, bounds text to 2000 characters, serializes CPU work
-(`SPEECH_MAX_CONCURRENCY=1`), holds the slot until CPU work actually ends after a timeout,
-cancels cloud work on timeout and maps failures to controlled codes. NestJS bounds responses to
-20 MB, refuses non-audio content types and redirects, and maps failures to `SPEECH_*` codes.
-An empty `SPEECH_SERVICE_URL` disables server voices entirely; Level 1 behavior is unchanged.
+(`SPEECH_MAX_CONCURRENCY=1`, plus a per-provider synthesis lock for Kokoro and Pocket even if
+concurrency is raised), holds the slot until CPU work actually ends after a timeout, cancels
+cloud work on timeout and maps failures to controlled codes. Cancellation propagates: the BFF
+links the browser's abort to its upstream fetch, NestJS aborts the sidecar call when the client
+connection closes, and the sidecar re-checks the connection after queueing and frees the slot
+(`499 CLIENT_CLOSED`) before starting CPU work. Timeouts nest: sidecar 55 s (queue 10 s +
+synthesis 45 s) < API 60 s < web 70 s < BFF 150 s. NestJS bounds responses to 20 MB, refuses
+non-audio content types and redirects, and maps failures to `SPEECH_*` codes. Only provider
+failures (`SPEECH_PROVIDER_UNAVAILABLE`, `SPEECH_UPSTREAM_FAILED`, `SPEECH_FAILED`) skip a
+provider for the conversation; busy, timeout, blocked playback, expired session and safety
+review keep it for the next press. An empty `SPEECH_SERVICE_URL` disables server voices
+entirely; Level 1 behavior is unchanged.
 
 ## Consequences
 

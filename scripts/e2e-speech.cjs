@@ -46,8 +46,11 @@ createServer(async (req, res) => {
         processing: provider === "edge" ? "cloud" : "local",
         status: state.ready.includes(provider) ? "ready" : "unavailable",
         reason: null,
-        locales: ["en", "es"],
-        attribution: provider === "pocket" ? "Pocket TTS by Kyutai, CC BY 4.0" : null,
+        locales: provider === "pocket" ? ["en"] : ["en", "es"],
+        attribution:
+          provider === "pocket"
+            ? "Pocket TTS by Kyutai, CC BY 4.0 · Alba voice by Alba MacKenna, CC BY 4.0"
+            : null,
       })),
     });
   if (req.url === "/v1/synthesize" && req.method === "POST") {

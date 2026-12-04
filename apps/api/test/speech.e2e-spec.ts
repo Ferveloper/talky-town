@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { request as httpRequest } from "node:http";
+import type { AddressInfo } from "node:net";
 import request from "supertest";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { safetyResponse } from "../src/safety/safety-responses";
 import { validateApiConfig } from "../src/config/api-config";
 import { FAKE_SPEECH_TOKEN, fakeSpeechServer } from "./helpers/fake-speech-server";
@@ -90,9 +92,83 @@ describe("Phase 9 Level 2 server avatar speech", () => {
     const { id, opening } = await session();
     const spanish = safetyResponse("distress", "8-10");
     fixture.rows("conversationTurn").find((turn) => turn.id === opening.id)!.content = spanish;
-    await speak(id, opening.id, { provider: "edge" }).expect(200);
-    expect(speech.requests.at(-1)?.body).toMatchObject({ provider: "edge", locale: "es" });
+    await speak(id, opening.id, { provider: "kokoro" }).expect(200);
+    expect(speech.requests.at(-1)?.body).toMatchObject({ provider: "kokoro", locale: "es" });
   });
+
+  it("never sends reviewed safety responses to the cloud voice", async () => {
+    await boot();
+    const { id, opening } = await session();
+    await speak(id, opening.id, { provider: "edge" }).expect(200);
+    const sent = speech.requests.filter((item) => item.path === "/v1/synthesize").length;
+    const turn = fixture.rows("conversationTurn").find((row) => row.id === opening.id)!;
+    for (const text of [safetyResponse("distress", "8-10"), safetyResponse("redirect", "5-7")]) {
+      turn.content = text;
+      const response = await speak(id, opening.id, { provider: "edge" }).expect(422);
+      expect(json(response.body)).toEqual({ code: "SPEECH_CLOUD_NOT_ALLOWED" });
+      await speak(id, opening.id, { provider: "kokoro" }).expect(200);
+    }
+    const cloud = speech.requests.filter(
+      (item) => item.path === "/v1/synthesize" && item.body?.provider === "edge",
+    );
+    expect(cloud).toHaveLength(1);
+    expect(speech.requests.filter((item) => item.path === "/v1/synthesize")).toHaveLength(sent + 2);
+  });
+
+  it("aborts the sidecar request when the client disconnects", async () => {
+    await boot({ SPEECH_TIMEOUT_MS: "10000" });
+    const { id, opening } = await session();
+    speech.state.delayMs = 5000;
+    await fixture.app.listen(0, "127.0.0.1");
+    const { port } = fixture.app.getHttpServer().address() as AddressInfo;
+    const body = JSON.stringify({ provider: "kokoro" });
+    const client = httpRequest({
+      host: "127.0.0.1",
+      port,
+      method: "POST",
+      path: `/conversations/sessions/${id}/turns/${opening.id}/speech`,
+      headers: {
+        ...auth(),
+        "Content-Type": "application/json",
+        "Content-Length": Buffer.byteLength(body),
+      },
+    });
+    client.on("error", () => undefined);
+    client.end(body);
+    await vi.waitFor(() =>
+      expect(speech.requests.some((item) => item.path === "/v1/synthesize")).toBe(true),
+    );
+    expect(speech.state.aborted).toBe(0);
+    client.destroy();
+    await vi.waitFor(() => expect(speech.state.aborted).toBe(1), { timeout: 3000 });
+  });
+
+  it.each([
+    ["stall", 504, "SPEECH_TIMEOUT"],
+    ["reset", 503, "SPEECH_SERVICE_UNAVAILABLE"],
+  ] as const)("maps audio body %s failures to %s %s", async (mode, status, code) => {
+    await boot();
+    const { id, opening } = await session();
+    speech.state.body = mode;
+    const response = await speak(id, opening.id).expect(status);
+    expect(json(response.body)).toEqual({ code });
+  });
+
+  it.each(["/speech/", "/speech"])(
+    "keeps a %s path prefix in SPEECH_SERVICE_URL",
+    async (prefix) => {
+      await boot({ SPEECH_SERVICE_URL: speech.url + prefix });
+      const { id, opening } = await session();
+      await speak(id, opening.id).expect(200);
+      expect(
+        (await request(api()).get("/speech/providers").set(auth()).expect(200)).body.items,
+      ).toHaveLength(2);
+      expect(speech.requests.map((item) => item.path)).toEqual([
+        "/speech/v1/synthesize",
+        "/speech/v1/providers",
+      ]);
+    },
+  );
 
   it("rejects client-supplied text, voices, unknown providers and the test provider", async () => {
     await boot();
@@ -223,12 +299,36 @@ describe("Phase 9 Level 2 server avatar speech", () => {
         SPEECH_SERVICE_TOKEN: FAKE_SPEECH_TOKEN,
       }),
     ).toThrow(/http/);
+    const enabled = {
+      ...base,
+      SPEECH_SERVICE_URL: "http://127.0.0.1:8100",
+      SPEECH_SERVICE_TOKEN: FAKE_SPEECH_TOKEN,
+    };
+    // Sidecar 55 s (queue 10 s + synthesis 45 s) < API 60 s < web 70 s < BFF 150 s.
+    expect(validateApiConfig({ ...enabled }).SPEECH_TIMEOUT_MS).toBe(60_000);
+    expect(validateApiConfig({ ...enabled, SPEECH_TIMEOUT_MS: "" }).SPEECH_TIMEOUT_MS).toBe(60_000);
+    expect(validateApiConfig({ ...base, SPEECH_TIMEOUT_MS: "" }).SPEECH_TIMEOUT_MS).toBe(60_000);
+    expect(validateApiConfig({ ...enabled, SPEECH_TIMEOUT_MS: "70000" }).SPEECH_TIMEOUT_MS).toBe(
+      70_000,
+    );
+    for (const value of ["0", "abc", "999", "300001"])
+      expect(() => validateApiConfig({ ...enabled, SPEECH_TIMEOUT_MS: value })).toThrow(
+        /SPEECH_TIMEOUT_MS/,
+      );
     expect(
-      validateApiConfig({
-        ...base,
-        SPEECH_SERVICE_URL: "http://127.0.0.1:8100",
-        SPEECH_SERVICE_TOKEN: FAKE_SPEECH_TOKEN,
-      }).SPEECH_TIMEOUT_MS,
-    ).toBe(50_000);
+      validateApiConfig({ ...enabled, SPEECH_SERVICE_URL: "http://speech:8100/speech/" })
+        .SPEECH_SERVICE_URL,
+    ).toBe("http://speech:8100/speech/");
+    for (const url of ["http://speech:8100/?a=1", "http://speech:8100/#x", "http://speech/?"])
+      expect(() => validateApiConfig({ ...enabled, SPEECH_SERVICE_URL: url })).toThrow(
+        /query or hash/,
+      );
+  });
+
+  it("treats an empty SPEECH_TIMEOUT_MS as the 60 s default at runtime", async () => {
+    await boot({ SPEECH_TIMEOUT_MS: "" });
+    const { id, opening } = await session();
+    speech.state.delayMs = 1200;
+    await speak(id, opening.id).expect(200);
   });
 });

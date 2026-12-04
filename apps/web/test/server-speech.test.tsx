@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpeechProviderInfo, TurnResponse } from "@talkytown/shared";
-import { ServerSynthesis } from "../lib/speech/server-synthesis";
+import { reviewedSafetyResponses } from "@talkytown/shared";
+import { ServerSynthesis, type ServerSpeechFailure } from "../lib/speech/server-synthesis";
 import { BrowserSynthesis } from "../lib/speech/browser-synthesis";
 import { voicePlan } from "../lib/speech/voice-plan";
+import { useSpeechProviders } from "../lib/speech/use-speech-providers";
 import { useSpeechOutput } from "../components/conversation/use-speech-output";
+import { SpeechOutputControls } from "../components/conversation/speech-output-controls";
 import { installSynthesis, localVoices } from "./speech-fakes";
 
 class FakeAudio {
@@ -122,6 +125,34 @@ describe("voice plan chain", () => {
         voices: english,
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("reviewed safety responses", () => {
+  const base = {
+    locale: "es" as const,
+    avatar: "luna",
+    providers: [ready("kokoro"), ready("pocket"), ready("edge")],
+    failed: new Set<never>(),
+    voices: localVoices,
+    reviewedSafety: true,
+  };
+  it("replace the adult's cloud choice with local voices: kokoro, pocket, browser, text", () => {
+    expect(voicePlan({ ...base, source: "edge" })).toMatchObject({ provider: "kokoro" });
+    const noKokoro = [ready("edge"), ready("pocket")];
+    expect(voicePlan({ ...base, source: "edge", providers: noKokoro })).toMatchObject({
+      provider: "pocket",
+    });
+    expect(voicePlan({ ...base, source: "edge", providers: [ready("edge")] })).toMatchObject({
+      kind: "browser",
+    });
+    expect(
+      voicePlan({ ...base, source: "edge", providers: [ready("edge")], voices: [] }),
+    ).toBeUndefined();
+    // Ordinary replies keep the adult's informed cloud choice.
+    expect(voicePlan({ ...base, source: "edge", reviewedSafety: false })).toMatchObject({
+      provider: "edge",
+    });
   });
 });
 
@@ -261,6 +292,68 @@ describe("speech output hook with server voices", () => {
     expect(result.current.planFor(turn)).toMatchObject({ kind: "browser" });
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+  const speechCalls = (fetcher: ReturnType<typeof mockProviders>) =>
+    fetcher.mock.calls.filter(([url]) => url !== "/api/speech/providers") as unknown as [
+      string,
+      RequestInit,
+    ][];
+  it.each<[ServerSpeechFailure, boolean, () => Response]>([
+    ["SPEECH_PROVIDER_UNAVAILABLE", true, () => errorResponse(503, "SPEECH_PROVIDER_UNAVAILABLE")],
+    ["SPEECH_UPSTREAM_FAILED", true, () => errorResponse(502, "SPEECH_UPSTREAM_FAILED")],
+    ["SPEECH_FAILED", true, () => errorResponse(500, "SYNTHESIS_FAILED")],
+    ["SPEECH_BUSY", false, () => errorResponse(429, "SPEECH_BUSY")],
+    ["SPEECH_TIMEOUT", false, () => errorResponse(504, "SPEECH_TIMEOUT")],
+    ["SPEECH_PLAYBACK_BLOCKED", false, audioResponse],
+    ["UNAUTHORIZED", false, () => errorResponse(401, "UNAUTHORIZED")],
+    ["SAFETY_REVIEW_REQUIRED", false, () => errorResponse(409, "SAFETY_REVIEW_REQUIRED")],
+  ])("%s skips the provider for this conversation: %s", async (code, skipped, respond) => {
+    installSynthesis();
+    if (code === "SPEECH_PLAYBACK_BLOCKED")
+      FakeAudio.reject = new DOMException("blocked", "NotAllowedError");
+    let response = respond;
+    const fetcher = mockProviders([ready("kokoro")], () => response());
+    const { result } = renderHook(() => useSpeechOutput("luna", "session-1", "auto"));
+    await waitFor(() => expect(result.current.planFor(turn)).toMatchObject({ provider: "kokoro" }));
+    act(() => result.current.play(turn));
+    if (code === "UNAUTHORIZED") {
+      // Expired session: the shell purges audio; the provider stays usable after login.
+      await waitFor(() => expect(result.current.phase).toBe("stopped"));
+    } else {
+      await waitFor(() => expect(result.current.phase).toBe("failed"));
+      expect(result.current.failure).toBe(code);
+    }
+    expect(result.current.planFor(turn)).toMatchObject(
+      skipped ? { kind: "browser" } : { kind: "server", provider: "kokoro" },
+    );
+    if (skipped) return;
+    FakeAudio.reject = undefined;
+    response = audioResponse;
+    act(() => result.current.play(turn));
+    // The next press retries the same server voice (blocked audio replays from memory).
+    await waitFor(() => expect(FakeAudio.instances.at(-1)!.src).toMatch(/^blob:audio-/));
+    const calls = speechCalls(fetcher);
+    expect(calls).toHaveLength(code === "SPEECH_PLAYBACK_BLOCKED" ? 1 : 2);
+    for (const [, init] of calls)
+      expect(JSON.parse(String(init.body))).toEqual({ provider: "kokoro" });
+  });
+  it("voices reviewed safety responses locally even when the adult chose Edge", async () => {
+    installSynthesis();
+    const fetcher = mockProviders([ready("kokoro"), ready("edge")], audioResponse);
+    const safety = { ...turn, content: reviewedSafetyResponses.distress["8-10"] };
+    const { result } = renderHook(() => useSpeechOutput("luna", "session-1", "edge"));
+    await waitFor(() => expect(result.current.planFor(turn)).toMatchObject({ provider: "edge" }));
+    expect(result.current.planFor(safety)).toMatchObject({ provider: "kokoro" });
+    act(() => result.current.play(safety));
+    await waitFor(() => expect(speechCalls(fetcher)).toHaveLength(1));
+    expect(JSON.parse(String(speechCalls(fetcher)[0]![1].body))).toEqual({ provider: "kokoro" });
+  });
+  it("exposes whether the server voice list has loaded", async () => {
+    installSynthesis();
+    mockProviders([ready("kokoro")], audioResponse);
+    const { result } = renderHook(() => useSpeechOutput("luna", "session-1", "auto"));
+    expect(result.current.loaded).toBe(false);
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+  });
   it("purges replay audio on session clearing and page hide", async () => {
     installSynthesis();
     mockProviders([ready("kokoro")], audioResponse);
@@ -271,5 +364,77 @@ describe("speech output hook with server voices", () => {
     act(() => window.dispatchEvent(new Event("pagehide")));
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:audio-0");
     expect(result.current.phase).toBe("stopped");
+  });
+});
+
+describe("server voice list", () => {
+  it("re-reads with 2/5/10/30 s backoff until a provider is ready", async () => {
+    vi.useFakeTimers();
+    let items = [ready("kokoro", { status: "unavailable" })];
+    const fetcher = vi.fn(async () => Response.json({ items }));
+    vi.stubGlobal("fetch", fetcher);
+    const { result } = renderHook(() => useSpeechProviders());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(result.current.loaded).toBe(true);
+    for (const [delay, calls] of [
+      [2_000, 2],
+      [5_000, 3],
+      [10_000, 4],
+      [30_000, 5],
+      [30_000, 6],
+    ] as const) {
+      await act(() => vi.advanceTimersByTimeAsync(delay - 1));
+      expect(fetcher).toHaveBeenCalledTimes(calls - 1);
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(fetcher).toHaveBeenCalledTimes(calls);
+    }
+    items = [ready("kokoro")];
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(result.current.providers).toEqual(items);
+    await act(() => vi.advanceTimersByTimeAsync(120_000));
+    expect(fetcher).toHaveBeenCalledTimes(7);
+  });
+  it("stops retrying on unmount and after an expired session", async () => {
+    vi.useFakeTimers();
+    const fetcher = vi.fn(async () => Response.json({ items: [] }));
+    vi.stubGlobal("fetch", fetcher);
+    const { unmount } = renderHook(() => useSpeechProviders());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    unmount();
+    await act(() => vi.advanceTimersByTimeAsync(120_000));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    fetcher.mockImplementation(async () =>
+      Response.json({ code: "UNAUTHORIZED" }, { status: 401 }),
+    );
+    renderHook(() => useSpeechProviders());
+    await act(() => vi.advanceTimersByTimeAsync(120_000));
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("speech output controls", () => {
+  const output = (loaded: boolean) =>
+    ({
+      phase: "idle",
+      failure: undefined,
+      turnId: undefined,
+      play: vi.fn(),
+      cancel: vi.fn(),
+      planFor: () => undefined,
+      loaded,
+    }) as unknown as ReturnType<typeof useSpeechOutput>;
+  it("shows a disabled loading state until the server voice list arrives", () => {
+    const { rerender } = render(
+      <SpeechOutputControls turn={turn} output={output(false)} disabled={false} />,
+    );
+    const button = screen.getByRole("button", { name: "Escuchar respuesta" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.textContent).toBe("Cargando voces…");
+    expect(screen.queryByText(/no ofrece una voz local/)).toBeNull();
+    rerender(<SpeechOutputControls turn={turn} output={output(true)} disabled={false} />);
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.textContent).toBe("Escuchar");
+    expect(screen.getByText(/no ofrece una voz local/)).toBeTruthy();
   });
 });

@@ -46,7 +46,7 @@ PROVIDER_INFO: dict[str, ProviderInfo] = {
         "pocket-tts MIT",
         "Pocket TTS weights CC-BY-4.0 (gated on Hugging Face; cloning without consent "
         "prohibited); per-voice licences listed in docs/setup/phase9-enhanced-voices.md",
-        attribution="Pocket TTS by Kyutai, CC BY 4.0",
+        attribution="Pocket TTS by Kyutai, CC BY 4.0 · Alba voice by Alba MacKenna, CC BY 4.0",
     ),
     "edge": ProviderInfo(
         "edge",
@@ -63,11 +63,16 @@ _VOICES: tuple[Voice, ...] = (
     Voice("kokoro", "en", "max", "am_michael", "Apache-2.0"),
     Voice("kokoro", "es", "luna", "ef_dora", "Apache-2.0"),
     Voice("kokoro", "es", "max", "em_alex", "Apache-2.0"),
-    # Pocket ships one Spanish voice; both avatars share it rather than borrowing English.
-    Voice("pocket", "en", "luna", "alba", "CC-BY-4.0 (alba-mackenna)"),
-    Voice("pocket", "en", "max", "marius", "see per-voice manifest"),
-    Voice("pocket", "es", "luna", "lola", "see per-voice manifest"),
-    Voice("pocket", "es", "max", "lola", "see per-voice manifest"),
+    # Pocket is English-only: no Spanish voice has a declared licence, and Spanish never
+    # borrows an English voice.
+    Voice(
+        "pocket",
+        "en",
+        "luna",
+        "alba",
+        "CC-BY-4.0, Alba MacKenna, kyutai/tts-voices alba-mackenna/casual.wav",
+    ),
+    Voice("pocket", "en", "max", "marius", "CC0-1.0, kyutai/tts-voices voice-donations/Selfie.wav"),
     # Adult, gentle Neural voices (approved decision: no child-sounding synthetic voices).
     Voice("edge", "en", "luna", "en-US-JennyNeural", "Microsoft proprietary"),
     Voice("edge", "en", "max", "en-US-GuyNeural", "Microsoft proprietary"),

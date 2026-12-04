@@ -115,6 +115,10 @@ async def run(name: str, out: Path | None) -> None:
     times: list[float] = []
     for index, (locale, avatar, text) in enumerate(CORPUS):
         voice = resolve(name, locale, avatar)
+        if voice is None:
+            # e.g. Pocket is English-only: never borrow another language's voice.
+            print(f"   {index} {locale}/{avatar}: skipped (no catalogue voice)")
+            continue
         started = time.perf_counter()
         try:
             if provider.blocking:

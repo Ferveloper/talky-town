@@ -10,6 +10,9 @@ type BinaryResponse = {
   status(code: number): BinaryResponse;
   set(headers: Record<string, string>): BinaryResponse;
   send(body: Buffer): void;
+  on(event: "close", listener: () => void): unknown;
+  off(event: "close", listener: () => void): unknown;
+  readonly writableFinished: boolean;
 };
 
 @ApiTags("speech")
@@ -33,7 +36,18 @@ export class SpeechController {
     @Body() input: SynthesizeSpeechDto,
     @Res() response: BinaryResponse,
   ) {
-    const audio = await this.speech.speakTurn(user.id, id, turnId, input.provider);
+    // The response closes early when the client (BFF) aborts: stop the sidecar work too.
+    const aborted = new AbortController();
+    const closed = () => {
+      if (!response.writableFinished) aborted.abort();
+    };
+    response.on("close", closed);
+    let audio: Awaited<ReturnType<SpeechService["speakTurn"]>>;
+    try {
+      audio = await this.speech.speakTurn(user.id, id, turnId, input.provider, aborted.signal);
+    } finally {
+      response.off("close", closed);
+    }
     response
       .status(200)
       .set({

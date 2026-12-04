@@ -20,7 +20,14 @@ SPEECH_PROVIDERS=kokoro
 ```
 
 `SPEECH_PROVIDERS` accepts `kokoro`, `pocket` and `edge` (comma-separated). Leave
-`SPEECH_SERVICE_URL` empty to disable server voices.
+`SPEECH_SERVICE_URL` empty to disable server voices. A path prefix behind a reverse proxy is
+kept (`http://host/speech/` calls `/speech/v1/...`); query strings and fragments are rejected.
+
+Timeouts nest so every layer still sees the inner layer's controlled error: sidecar 55 s
+(`queue_s` 10 s + `SPEECH_TIMEOUT_S` 45 s) < API `SPEECH_TIMEOUT_MS` 60 s (default; empty means
+default) < web preparation 70 s < BFF `BFF_OPERATION_TIMEOUT_MS` 150 s. Raise them together.
+When the browser stops or leaves, the BFF and API abort their requests, and the sidecar frees its
+CPU slot instead of synthesizing audio nobody will hear (`CLIENT_CLOSED`, 499).
 
 ## 2. Kokoro (recommended local voice)
 
@@ -55,9 +62,10 @@ docker compose --profile speech up -d --build speech
 uv --directory apps/speech sync --extra kokoro --extra edge --extra pocket
 ```
 
-Set `SPEECH_PROVIDERS=kokoro,pocket` and restart. The first start downloads the English and
-Spanish models into the Hugging Face cache. TalkyTown only uses catalogue voices (`alba`,
-`marius`, `lola`); it never passes audio prompts, so cloning is unreachable.
+Set `SPEECH_PROVIDERS=kokoro,pocket` and restart. The first start downloads the English model
+into the Hugging Face cache. Pocket is **English-only** in TalkyTown: no Spanish Pocket voice has
+a declared licence, so Spanish replies use Kokoro, a browser voice or text. TalkyTown only uses
+catalogue voices (`alba`, `marius`); it never passes audio prompts, so cloning is unreachable.
 
 ## 4. Microsoft Edge online (optional, experimental)
 
@@ -68,20 +76,26 @@ that can fail with HTTP 403 or rate limits. It is never chosen automatically or 
 
 ## Voice catalogue and licences
 
-| Provider    | Locale | Luna                 | Max                     | Licence                                                 |
-| ----------- | ------ | -------------------- | ----------------------- | ------------------------------------------------------- |
-| Kokoro      | en     | `af_heart` (grade A) | `am_michael` (grade C+) | Apache-2.0                                              |
-| Kokoro      | es     | `ef_dora`            | `em_alex`               | Apache-2.0 (Spanish G2P via espeak-ng)                  |
-| Pocket TTS  | en     | `alba`               | `marius`                | Weights CC-BY-4.0; voice licences per kyutai/tts-voices |
-| Pocket TTS  | es     | `lola`               | `lola`                  | Weights CC-BY-4.0; voice licence per kyutai/tts-voices  |
-| Edge online | en     | `en-US-JennyNeural`  | `en-US-GuyNeural`       | Microsoft proprietary                                   |
-| Edge online | es     | `es-ES-ElviraNeural` | `es-ES-AlvaroNeural`    | Microsoft proprietary                                   |
+| Provider    | Locale | Luna                 | Max                     | Licence                                               |
+| ----------- | ------ | -------------------- | ----------------------- | ----------------------------------------------------- |
+| Kokoro      | en     | `af_heart` (grade A) | `am_michael` (grade C+) | Apache-2.0                                            |
+| Kokoro      | es     | `ef_dora`            | `em_alex`               | Apache-2.0 (Spanish G2P via espeak-ng)                |
+| Pocket TTS  | en     | `alba`               | `marius`                | Weights CC-BY-4.0; voices below                       |
+| Pocket TTS  | es     | —                    | —                       | Not offered: no Spanish voice with a declared licence |
+| Edge online | en     | `en-US-JennyNeural`  | `en-US-GuyNeural`       | Microsoft proprietary                                 |
+| Edge online | es     | `es-ES-ElviraNeural` | `es-ES-AlvaroNeural`    | Microsoft proprietary                                 |
 
 Software: kokoro-onnx MIT, espeak-ng GPL-3.0 (installed dependency), pocket-tts MIT, edge-tts
-LGPL-3.0, FastAPI/uvicorn MIT/BSD. Pocket TTS attribution ("Pocket TTS by Kyutai, CC BY 4.0")
-is shown next to replies voiced by it. Before redistributing audio or images that include Pocket
-voices, confirm each voice's licence on kyutai/tts-voices; a voice without a clear licence must
-not be used. Voices are adult-sounding by decision; no child voices are cloned or simulated.
+LGPL-3.0, FastAPI/uvicorn MIT/BSD. Voices are adult-sounding by decision; no child voices are
+cloned or simulated. A voice without a declared licence is not used.
+
+| Pocket voice | Source (kyutai/tts-voices)   | Licence                  |
+| ------------ | ---------------------------- | ------------------------ |
+| `alba`       | `alba-mackenna/casual.wav`   | CC-BY-4.0, Alba MacKenna |
+| `marius`     | `voice-donations/Selfie.wav` | CC0-1.0                  |
+
+Attribution shown next to replies voiced by Pocket: "Pocket TTS by Kyutai, CC BY 4.0 · Alba voice
+by Alba MacKenna, CC BY 4.0".
 
 ## Privacy
 
@@ -90,14 +104,19 @@ not be used. Voices are adult-sounding by decision; no child voices are cloned o
 - No audio is stored by TalkyTown. Replay audio lives in browser memory and is revoked on
   navigation, page hide, logout and session expiry.
 - Kokoro and Pocket process text on the TalkyTown host. Edge online sends text to Microsoft.
+- Reviewed safety responses (distress, self-harm, bullying and redirections) are never sent to
+  Edge online: the web client voices them locally and the API refuses them with
+  `SPEECH_CLOUD_NOT_ALLOWED`.
+- The Edge choice is made by an adult in the browser; the API trusts it and stores no consent
+  record (see ADR 0016).
 - The sidecar does not log request bodies and returns generic error codes.
 
 ## Troubleshooting
 
-| Symptom                                                 | Cause                                            | Fix                                                  |
-| ------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------- |
-| _Kokoro … (no disponible en este servidor)_             | Model files missing or sidecar down              | `pnpm speech:models`, then `pnpm speech:dev`         |
-| `SPEECH_SERVICE_TOKEN must have at least 32 characters` | Token missing in `.env`                          | Set the same token for API and sidecar               |
-| Pocket unavailable                                      | Gated weights not accepted or `HF_TOKEN` missing | Follow step 3                                        |
-| _La voz mejorada falló_ with Edge                       | Microsoft blocked or rate-limited edge-tts       | Use Kokoro or browser voices                         |
-| First reply slow                                        | CPU synthesis                                    | Expected ~1–2 s for short replies on a 4-core laptop |
+| Symptom                                                 | Cause                                            | Fix                                                                                                     |
+| ------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| _Kokoro … (no disponible en este servidor)_             | Model files missing or sidecar down              | `pnpm speech:models`, then `pnpm speech:dev`                                                            |
+| `SPEECH_SERVICE_TOKEN must have at least 32 characters` | Token missing in `.env`                          | Set the same token for API and sidecar                                                                  |
+| Pocket unavailable                                      | Gated weights not accepted or `HF_TOKEN` missing | Follow step 3                                                                                           |
+| _La voz mejorada falló_ with Edge                       | Microsoft blocked or rate-limited edge-tts       | Use Kokoro or browser voices                                                                            |
+| First reply slow                                        | CPU synthesis                                    | Kokoro measured: x86_64 laptop median 2.1–2.5 s, max ~4.5 s; 4-CPU OCI aarch64 median 1.75 s, max 3.5 s |

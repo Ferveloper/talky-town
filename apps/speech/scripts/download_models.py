@@ -40,10 +40,15 @@ def fetch(name: str, target_dir: Path) -> None:
         return
     partial = target.with_suffix(target.suffix + ".part")
     print(f"get {name} ({size / 1_000_000:.0f} MB)")
-    with urllib.request.urlopen(RELEASE + name, timeout=60) as response:  # noqa: S310
-        with partial.open("wb") as output:
-            while chunk := response.read(1 << 20):
-                output.write(chunk)
+    try:
+        with urllib.request.urlopen(RELEASE + name, timeout=60) as response:  # noqa: S310
+            with partial.open("wb") as output:
+                while chunk := response.read(1 << 20):
+                    output.write(chunk)
+    except BaseException:
+        # Network error, timeout or Ctrl+C: never leave a truncated file behind.
+        partial.unlink(missing_ok=True)
+        raise
     actual = sha256(partial)
     if partial.stat().st_size != size or actual != digest:
         partial.unlink(missing_ok=True)

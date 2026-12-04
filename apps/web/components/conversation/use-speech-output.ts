@@ -1,12 +1,22 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ServerSpeechProvider, TurnResponse } from "@talkytown/shared";
-import { safetyResponseLocale } from "@talkytown/shared";
+import { isReviewedSafetyResponse, safetyResponseLocale } from "@talkytown/shared";
 import { BrowserSynthesis } from "@/lib/speech/browser-synthesis";
 import { ServerSynthesis, type ServerSpeechFailure } from "@/lib/speech/server-synthesis";
 import { useSpeechProviders } from "@/lib/speech/use-speech-providers";
 import { voicePlan, type VoicePlan } from "@/lib/speech/voice-plan";
 import type { OutputPhase, VoiceSource } from "@/lib/speech/contracts";
+
+/**
+ * Failures that say the provider itself is broken. Transient ones (busy, timeout, blocked
+ * autoplay, expired session, safety review) keep the provider: the next press retries it.
+ */
+const PROVIDER_FAILURES: ReadonlySet<ServerSpeechFailure> = new Set([
+  "SPEECH_PROVIDER_UNAVAILABLE",
+  "SPEECH_UPSTREAM_FAILED",
+  "SPEECH_FAILED",
+]);
 
 export function useSpeechOutput(avatar: string, sessionId: string, source: VoiceSource = "auto") {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -14,7 +24,7 @@ export function useSpeechOutput(avatar: string, sessionId: string, source: Voice
   const [failure, setFailure] = useState<ServerSpeechFailure>();
   const [turnId, setTurnId] = useState<string>();
   const [failed, setFailed] = useState<ReadonlySet<ServerSpeechProvider>>(new Set());
-  const { providers } = useSpeechProviders();
+  const { providers, loaded } = useSpeechProviders();
   const browser = useRef<BrowserSynthesis>();
   const server = useRef<ServerSynthesis>();
   const activeProvider = useRef<ServerSpeechProvider>();
@@ -39,9 +49,9 @@ export function useSpeechOutput(avatar: string, sessionId: string, source: Voice
       setPhase(next);
       setFailure(reason);
       const provider = activeProvider.current;
-      // A failed server voice is skipped for this conversation: the next press uses the
+      // A broken server voice is skipped for this conversation: the next press uses the
       // next local option. It never escalates to a cloud voice.
-      if (next === "failed" && provider && reason !== "SAFETY_REVIEW_REQUIRED")
+      if (next === "failed" && provider && reason && PROVIDER_FAILURES.has(reason))
         setFailed((old) => new Set([...old, provider]));
     });
     const synthesis = typeof window !== "undefined" ? window.speechSynthesis : undefined;
@@ -82,6 +92,7 @@ export function useSpeechOutput(avatar: string, sessionId: string, source: Voice
       providers,
       failed,
       voices,
+      reviewedSafety: isReviewedSafetyResponse(turn.content),
     });
   }
   function play(turn: TurnResponse) {
@@ -100,5 +111,5 @@ export function useSpeechOutput(avatar: string, sessionId: string, source: Voice
       browser.current?.speak(turn.content, plan.voice);
     }
   }
-  return { phase, failure, turnId, play, cancel, planFor };
+  return { phase, failure, turnId, play, cancel, planFor, loaded };
 }

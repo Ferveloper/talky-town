@@ -11,6 +11,10 @@ export async function fakeSpeechServer() {
     code: "",
     mediaType: "audio/wav",
     delayMs: 0,
+    /** "stall": send headers then never finish the body; "reset": drop the socket mid-body. */
+    body: "complete" as "complete" | "stall" | "reset",
+    /** Requests whose connection closed before a response was sent (client aborted). */
+    aborted: 0,
     providers: [
       { provider: "kokoro", processing: "local", status: "ready", locales: ["en", "es"] },
       { provider: "edge", processing: "cloud", status: "ready", locales: ["en", "es"] },
@@ -18,6 +22,9 @@ export async function fakeSpeechServer() {
     ] as Record<string, unknown>[],
   };
   const server = createServer(async (req, res) => {
+    res.on("close", () => {
+      if (!res.headersSent) state.aborted++;
+    });
     let raw = "";
     for await (const chunk of req) raw += chunk.toString();
     requests.push({
@@ -32,7 +39,7 @@ export async function fakeSpeechServer() {
       res.end(JSON.stringify({ code: "UNAUTHORIZED" }));
       return;
     }
-    if (req.url === "/v1/providers") {
+    if (req.url!.endsWith("/v1/providers")) {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ items: state.providers }));
       return;
@@ -43,8 +50,13 @@ export async function fakeSpeechServer() {
       return;
     }
     const audio = Buffer.from("RIFF\x24\x00\x00\x00WAVEfmt fake-audio", "latin1");
-    res.writeHead(200, { "Content-Type": state.mediaType, "Content-Length": audio.length });
-    res.end(audio);
+    res.writeHead(200, { "Content-Type": state.mediaType, "Content-Length": audio.length * 2 });
+    if (state.body !== "complete") {
+      res.write(audio);
+      if (state.body === "reset") setTimeout(() => res.destroy(), 20);
+      return;
+    }
+    res.end(Buffer.concat([audio, audio]));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
@@ -52,6 +64,10 @@ export async function fakeSpeechServer() {
     url: `http://127.0.0.1:${port}`,
     requests,
     state,
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => resolve());
+      }),
   };
 }

@@ -103,13 +103,18 @@ export function handler(options: Options) {
     const timeout =
       Number.isFinite(configured) && configured > 0 ? configured : options.long ? 150000 : 10000;
     const timer = setTimeout(() => controller.abort(), timeout);
+    // Audio synthesis holds the speech sidecar's only CPU slot: when the browser gives up
+    // (Stop, navigation, its own timeout) abort upstream too, so the API frees it at once.
+    const signal = options.audio
+      ? AbortSignal.any([controller.signal, request.signal])
+      : controller.signal;
     try {
       const upstream = await fetch(backendUrl(path), {
         method: options.method,
         body,
         cache: "no-store",
         redirect: "error",
-        signal: controller.signal,
+        signal,
         headers: {
           "Content-Type": "application/json",
           ...(token && !options.public ? { Authorization: `Bearer ${token}` } : {}),
@@ -171,6 +176,9 @@ export function handler(options: Options) {
       }
       return result(data, upstream.status);
     } catch {
+      // Nobody reads this response; the status only keeps logs honest.
+      if (options.audio && request.signal.aborted && !controller.signal.aborted)
+        return result({ code: "CLIENT_CLOSED" }, 499);
       return result(
         { code: controller.signal.aborted ? "BACKEND_TIMEOUT" : "BACKEND_UNAVAILABLE" },
         controller.signal.aborted ? 504 : 503,

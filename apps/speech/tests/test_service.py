@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import gc
 import io
+import json
+import logging
 import threading
 import wave
 from pathlib import Path
@@ -10,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from talkytown_speech.app import create_app
-from talkytown_speech.catalog import resolve, voices
+from talkytown_speech.catalog import PROVIDER_INFO, resolve, voices
 from talkytown_speech.config import ConfigError, Settings
 from talkytown_speech.providers.base import Audio, NotReady
 from talkytown_speech.providers.fake import FakeProvider
@@ -70,18 +73,31 @@ def test_settings_require_strong_token_and_known_providers():
 
 def test_catalogue_never_borrows_another_language_and_defaults_unknown_avatar_to_luna():
     assert resolve("kokoro", "es", "max").voice_id == "em_alex"
-    assert resolve("pocket", "es", "max").voice_id == "lola"
+    # Pocket is English-only: Spanish never borrows an English voice.
+    assert resolve("pocket", "es", "max") is None
     assert resolve("edge", "en", "nova").voice_id == "en-US-JennyNeural"
     for voice in voices("edge"):
         assert voice.voice_id.lower().startswith(f"{voice.locale}-")
-    for provider in ("kokoro", "pocket", "edge", "fake"):
+    for provider in ("kokoro", "edge", "fake"):
         assert {(v.locale, v.avatar) for v in voices(provider)} == {
             ("en", "luna"),
             ("en", "max"),
             ("es", "luna"),
             ("es", "max"),
         }
+    assert {(v.locale, v.avatar) for v in voices("pocket")} == {("en", "luna"), ("en", "max")}
+    for provider in ("kokoro", "pocket", "edge", "fake"):
         assert all(voice.licence for voice in voices(provider))
+
+
+def test_pocket_catalogue_declares_every_voice_licence():
+    assert {v.voice_id: v.licence for v in voices("pocket")} == {
+        "alba": "CC-BY-4.0, Alba MacKenna, kyutai/tts-voices alba-mackenna/casual.wav",
+        "marius": "CC0-1.0, kyutai/tts-voices voice-donations/Selfie.wav",
+    }
+    assert PROVIDER_INFO["pocket"].attribution == (
+        "Pocket TTS by Kyutai, CC BY 4.0 · Alba voice by Alba MacKenna, CC BY 4.0"
+    )
 
 
 def test_health_is_public_but_minimal():
@@ -202,3 +218,80 @@ def test_async_provider_timeout_cancels_upstream_work():
         # Cancellation released the slot, so the next request is not BUSY.
         assert api.post("/v1/synthesize", json=BODY, headers=AUTH).json() == {"code": "TIMEOUT"}
     assert cancelled.is_set()
+
+
+def test_late_failure_after_timeout_is_retrieved_without_asyncio_warning(caplog):
+    class LateCrash(BlockingProvider):
+        def synthesize_sync(self, text, voice):
+            self.release.wait(5)
+            raise RuntimeError("late failure mentioning I like dogs")
+
+    provider = LateCrash()
+    body = {**BODY, "provider": "kokoro"}
+    caplog.set_level(logging.ERROR, logger="asyncio")
+    with client({"kokoro": provider}, timeout_s=0.3, queue_s=2.0) as api:
+        assert api.post("/v1/synthesize", json=body, headers=AUTH).json() == {"code": "TIMEOUT"}
+        provider.release.set()
+        # Queues behind the abandoned work, so it only runs once that task has failed.
+        provider.release = threading.Event()
+        provider.release.set()
+        api.post("/v1/synthesize", json=body, headers=AUTH)
+    gc.collect()
+    assert "never retrieved" not in caplog.text
+    assert "dogs" not in caplog.text
+
+
+def asgi_synthesize(app, disconnect: bool) -> tuple[int, dict]:
+    """Drive the ASGI app directly so the client can vanish after sending its body."""
+    raw = json.dumps({**BODY}).encode()
+    messages = [{"type": "http.request", "body": raw, "more_body": False}]
+    sent: list[dict] = []
+
+    async def receive():
+        if messages:
+            return messages.pop(0)
+        if disconnect:
+            return {"type": "http.disconnect"}
+        await asyncio.Event().wait()  # Connected client: nothing more to read.
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/v1/synthesize",
+        "raw_path": b"/v1/synthesize",
+        "query_string": b"",
+        "root_path": "",
+        "headers": [
+            (b"authorization", AUTH["Authorization"].encode()),
+            (b"content-type", b"application/json"),
+            (b"content-length", str(len(raw)).encode()),
+        ],
+        "client": ("127.0.0.1", 1),
+        "server": ("127.0.0.1", 8100),
+    }
+    asyncio.run(app(scope, receive, send))
+    start = next(m for m in sent if m["type"] == "http.response.start")
+    body = b"".join(m.get("body", b"") for m in sent if m["type"] == "http.response.body")
+    return start["status"], json.loads(body) if body.startswith(b"{") else {}
+
+
+def test_disconnected_client_releases_slot_before_cpu_work():
+    calls = []
+
+    class Recording(FakeProvider):
+        async def synthesize(self, text, voice):
+            calls.append(text)
+            return await super().synthesize(text, voice)
+
+    app = create_app(settings(max_concurrency=1, queue_s=0.2), {"fake": Recording()})
+    assert asgi_synthesize(app, disconnect=True) == (499, {"code": "CLIENT_CLOSED"})
+    assert calls == []
+    # The only slot was released: a connected client is served (not BUSY).
+    status, _ = asgi_synthesize(app, disconnect=False)
+    assert status == 200 and calls == ["I like dogs too!"]

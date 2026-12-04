@@ -175,6 +175,37 @@ describe("actual BFF Route Handlers", () => {
     expect(rejected.status).toBe(403);
     expect(fetch).toHaveBeenCalledTimes(3);
   });
+  it("aborts the upstream speech request when the browser aborts", async () => {
+    let upstream: AbortSignal | undefined;
+    vi.mocked(fetch).mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_, reject) => {
+          upstream = init?.signal ?? undefined;
+          upstream?.addEventListener("abort", () => reject(upstream?.reason));
+        }),
+    );
+    const browser = new AbortController();
+    const pending = speech(
+      new NextRequest("http://localhost:3000/api/x", {
+        method: "POST",
+        signal: browser.signal,
+        headers: {
+          Origin: "http://localhost:3000",
+          "X-TalkyTown-Request": "1",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ provider: "kokoro" }),
+      }),
+      { params: { sessionId: "s", turnId: "t" } },
+    );
+    await vi.waitFor(() => expect(upstream).toBeDefined());
+    expect(upstream?.aborted).toBe(false);
+    browser.abort();
+    expect(upstream?.aborted).toBe(true);
+    const response = await pending;
+    expect(response.status).toBe(499);
+    expect(await response.json()).toEqual({ code: "CLIENT_CLOSED" });
+  });
   it("proxies the read-only speech provider list", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({ items: [] }));
     const response = await speechProviders(request("/api/speech/providers", { method: "GET" }));

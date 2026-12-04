@@ -25,6 +25,9 @@ class KokoroProvider:
         self._engine: Any = None
         self._reason: str | None = None
         self._lock = threading.Lock()
+        # One synthesis at a time per engine, even with SPEECH_MAX_CONCURRENCY > 1: the ONNX
+        # session already uses every core and is not documented as safe for concurrent calls.
+        self._synthesis = threading.Lock()
 
     def status(self) -> Status:
         return "ready" if self._engine is not None else "unavailable"
@@ -54,9 +57,10 @@ class KokoroProvider:
         if self._engine is None:
             raise NotReady()
         try:
-            samples, rate = self._engine.create(
-                text, voice=voice.voice_id, speed=0.95, lang=LANG[voice.locale]
-            )
+            with self._synthesis:
+                samples, rate = self._engine.create(
+                    text, voice=voice.voice_id, speed=0.95, lang=LANG[voice.locale]
+                )
             return Audio(float_wav(samples, rate), "audio/wav")
         except Exception as error:  # noqa: BLE001
             raise SynthesisFailed() from error

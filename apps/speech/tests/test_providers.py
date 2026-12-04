@@ -2,16 +2,29 @@ from __future__ import annotations
 
 import asyncio
 import io
+import threading
+import time
 import wave
+from pathlib import Path
 
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
+from talkytown_speech.app import create_app
 from talkytown_speech.catalog import resolve
+from talkytown_speech.config import Settings
 from talkytown_speech.providers.base import NotReady, SynthesisFailed, UpstreamFailed
 from talkytown_speech.providers.edge import EdgeProvider
 from talkytown_speech.providers.kokoro import KokoroProvider
 from talkytown_speech.providers.pocket import PocketProvider
+
+TOKEN = "t" * 40
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+
+
+def settings() -> Settings:
+    return Settings(token=TOKEN, providers=("pocket",), models_dir=Path("missing"))
 
 
 def frames(data: bytes) -> int:
@@ -88,12 +101,79 @@ def test_pocket_preloads_only_catalogue_voices_per_language():
 
     provider = PocketProvider(loader=loader)
     provider.load()
+    # English-only catalogue: the Spanish model is never loaded, yet the provider is ready.
     assert provider.status() == "ready"
-    assert sorted(models) == ["english", "spanish"]
+    assert sorted(models) == ["english"]
     assert sorted(models["english"].prompts) == ["alba", "marius"]
-    assert models["spanish"].prompts == ["lola"]
-    audio = provider.synthesize_sync("Hola", resolve("pocket", "es", "max"))
+    audio = provider.synthesize_sync("Hello", resolve("pocket", "en", "max"))
     assert frames(audio.data) == 1200
+    assert resolve("pocket", "es", "luna") is None
+
+
+def test_pocket_provider_lists_only_english():
+    provider = PocketProvider(loader=FakePocketModel)
+    with TestClient(create_app(settings(), {"pocket": provider})) as api:
+        listed = api.get("/v1/providers", headers=AUTH).json()["items"]
+    assert listed[0]["status"] == "ready" and listed[0]["locales"] == ["en"]
+    assert listed[0]["attribution"] == (
+        "Pocket TTS by Kyutai, CC BY 4.0 · Alba voice by Alba MacKenna, CC BY 4.0"
+    )
+
+
+class Overlap:
+    """Records the maximum number of simultaneous synthesis calls."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.active = self.peak = 0
+
+    def run(self):
+        with self.lock:
+            self.active += 1
+            self.peak = max(self.peak, self.active)
+        time.sleep(0.05)
+        with self.lock:
+            self.active -= 1
+
+
+def concurrently(call, count=4):
+    threads = [threading.Thread(target=call) for _ in range(count)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+
+def test_kokoro_synthesizes_one_request_at_a_time(tmp_path):
+    (tmp_path / "kokoro-v1.0.int8.onnx").write_bytes(b"x")
+    (tmp_path / "voices-v1.0.bin").write_bytes(b"x")
+    overlap = Overlap()
+
+    class Tracking(FakeKokoro):
+        def create(self, *args, **kwargs):
+            overlap.run()
+            return super().create(*args, **kwargs)
+
+    provider = KokoroProvider(tmp_path, "kokoro-v1.0.int8.onnx", factory=Tracking)
+    provider.load()
+    voice = resolve("kokoro", "en", "luna")
+    concurrently(lambda: provider.synthesize_sync("Hi", voice))
+    assert overlap.peak == 1 and len(provider._engine.calls) == 4
+
+
+def test_pocket_synthesizes_one_request_at_a_time():
+    overlap = Overlap()
+
+    class Tracking(FakePocketModel):
+        def generate_audio(self, state, text):
+            overlap.run()
+            return super().generate_audio(state, text)
+
+    provider = PocketProvider(loader=Tracking)
+    provider.load()
+    voice = resolve("pocket", "en", "luna")
+    concurrently(lambda: provider.synthesize_sync("Hi", voice))
+    assert overlap.peak == 1
 
 
 def test_pocket_gated_or_missing_runtime_is_controlled():

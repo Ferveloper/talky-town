@@ -25,12 +25,15 @@ export function SpeechOutputControls({
   const mine = output.turnId === turn.id;
   const active = mine && ["preparing", "speaking"].includes(output.phase);
   const plan = output.planFor(turn);
+  // Server voices are still being listed: do not claim that no voice exists yet.
+  const loading = !plan && !output.loaded;
   return (
     <div className="speech-output">
       <button
         type="button"
         className="speech-button"
         disabled={disabled || !plan}
+        aria-busy={loading || undefined}
         onClick={() => {
           output.play(turn);
           setPlayed(true);
@@ -40,9 +43,11 @@ export function SpeechOutputControls({
         <Volume2 size={18} aria-hidden />
         {mine && output.phase === "preparing"
           ? "Preparando voz…"
-          : played
-            ? "Volver a escuchar"
-            : "Escuchar"}
+          : loading
+            ? "Cargando voces…"
+            : played
+              ? "Volver a escuchar"
+              : "Escuchar"}
       </button>
       {active && (
         <button type="button" className="speech-button" onClick={output.cancel}>
@@ -54,7 +59,7 @@ export function SpeechOutputControls({
           Voz: {plan.label}
           {plan.kind === "server" && plan.attribution ? ` · ${plan.attribution}` : ""}
         </small>
-      ) : (
+      ) : loading ? null : (
         <small>
           El navegador no ofrece una voz local para este idioma. Puedes leer la respuesta.
         </small>

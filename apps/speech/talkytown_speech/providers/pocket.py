@@ -7,7 +7,7 @@ from ..audio import float_wav
 from ..catalog import Voice, voices
 from .base import Audio, NotReady, Status, SynthesisFailed
 
-# Pocket TTS ships one model per language.
+# Pocket TTS ships one model per language; only languages with a catalogue voice are loaded.
 LANGUAGE = {"en": "english", "es": "spanish"}
 
 
@@ -29,10 +29,16 @@ class PocketProvider:
         self._states: dict[tuple[str, str], Any] = {}
         self._reason: str | None = None
         self._lock = threading.Lock()
+        # Stateful streaming model: one synthesis at a time per provider.
+        self._synthesis = threading.Lock()
         self._allowed = {(v.locale, v.voice_id) for v in voices("pocket")}
+        self._languages = {
+            locale: LANGUAGE[locale] for locale in sorted({locale for locale, _ in self._allowed})
+        }
 
     def status(self) -> Status:
-        return "ready" if len(self._models) == len(LANGUAGE) else "unavailable"
+        loaded = bool(self._languages) and self._languages.keys() <= self._models.keys()
+        return "ready" if loaded else "unavailable"
 
     def reason(self) -> str | None:
         return self._reason
@@ -45,7 +51,7 @@ class PocketProvider:
                     from pocket_tts import TTSModel
 
                     loader = TTSModel.load_model
-                for locale, language in LANGUAGE.items():
+                for locale, language in self._languages.items():
                     if locale in self._models:
                         continue
                     model = loader(language=language)
@@ -66,7 +72,8 @@ class PocketProvider:
         if model is None or state is None:
             raise NotReady()
         try:
-            audio = model.generate_audio(state, text)
+            with self._synthesis:
+                audio = model.generate_audio(state, text)
             return Audio(float_wav(audio, model.sample_rate), "audio/wav")
         except Exception as error:  # noqa: BLE001
             raise SynthesisFailed() from error
