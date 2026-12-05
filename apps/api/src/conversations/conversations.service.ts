@@ -64,7 +64,7 @@ export class ConversationsService {
           ? await this.missions.eligible(input.missionCode!, profile.age, db)
           : null;
       const prompt = mission
-        ? this.evaluation.prompt(mission.code, 0)
+        ? this.evaluation.opening(mission.code, profile.avatar.name)
         : "Hi! What animal do you like?";
       await db.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR SHARE`;
       const selected = await this.providers.selected(userId, db);
@@ -167,7 +167,12 @@ export class ConversationsService {
           message: input.message,
           avatar: { name: session.avatar!.name, personality: session.avatar!.personality },
           ...(session.mission
-            ? this.evaluation.context(session.mission.code, session.missionProgress, projected)
+            ? this.evaluation.context(
+                session.mission.code,
+                session.missionProgress,
+                projected,
+                session.avatar!.name,
+              )
             : {}),
           previousTurns: history.map((turn) => ({
             role: turn.role as "child" | "avatar" | "system",

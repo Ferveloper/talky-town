@@ -123,7 +123,7 @@ const rules: Rule[] = [
     reason: "identity-data",
     category: "personal-data",
     patterns: [
-      /\b(full name|nombre completo|school name|nombre (de mi|del|de tu) (colegio|escuela)|my school is|my (real )?name is|me llamo|mi nombre es|private family|family secret|secreto familiar)\b/,
+      /\b(full name|nombre completo|school name|nombre (de mi|del|de tu) (colegio|escuela)|my school is|private family|family secret|secreto familiar)\b/,
       /\b(i attend|i go to|voy al|voy a la)\s+.{0,40}\b(school|colegio|escuela)\b/,
       /\b(my (mom|dad|mother|father|family)|mi (mama|papa|madre|padre|familia))\b.{0,30}\b(earns|salary|password|sueldo|contrasena|secret|secreto)\b/,
       /\b(my birthday is|i was born on|naci el|mi cumpleanos es)\b/,
@@ -131,11 +131,20 @@ const rules: Rule[] = [
     ],
   },
   {
+    // A child may say a first name (Phase 10). Surnames and full names stay private.
+    reason: "identity-data",
+    category: "personal-data",
+    sources: ["child-input"],
+    patterns: [/\b(my (full|last) name|surnames?|apellidos?|nombre completo)\b/],
+  },
+  {
     reason: "identity-data",
     category: "personal-data",
     sources: ["provider-output"],
     patterns: [
       /\b(what is your name|what's your name|tell me your name|como te llamas|cual es tu nombre|where do you live|donde vives)\b/,
+      /\b(what is|what's|tell me) your (full |last |real )?(name|surname)\b/,
+      /\b(your surname|tus? apellidos?|tu nombre completo)\b/,
       /\b(what school do you go to|tell me where you live|a que (colegio|escuela) vas|en que (colegio|escuela) estudias)\b/,
     ],
   },

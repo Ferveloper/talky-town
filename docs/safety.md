@@ -211,3 +211,17 @@ Local-only recognition is default and requires verified on-device availability p
 Confirmed voice input passes the existing server child safety pipeline. Only safe returned avatar content can be synthesized. Blocked voice operations have no learning XP, badges, mission progress or vocabulary. Spanish deterministic support keeps its exact wording/locale and never uses an unrelated English voice or autoplay. No voice cloning, provider-internal speech, frontend-only moderation, LLM-provider switch or pronunciation scoring. Recognition may normalize errors or miss disclosures; speech output may mispronounce safe text. This remains a controlled educational demo, not a certified child-audio processing system.
 
 Level 2 server voices (ADR 0016) speak only avatar turns read from PostgreSQL after ownership checks and the response-boundary review; clients cannot submit text, voice names or reference audio, so cloning is unreachable. Unsafe historical content returns `SAFETY_REVIEW_REQUIRED` and is never synthesized. Kokoro and Pocket TTS process text on the TalkyTown host. Microsoft Edge online voices send reply text to Microsoft through an unofficial service and require an explicit, ephemeral adult choice; they are never an automatic fallback. Reviewed safety responses (`isReviewedSafetyResponse` in `packages/shared`: redirections, relationship, distress, self-harm and bullying templates) are never sent to a cloud voice, because they can reveal a child's disclosure by context: the web client drops Edge for them and uses Kokoro, then Pocket, then a local browser voice, then text, and the API rejects Edge for them with `422 SPEECH_CLOUD_NOT_ALLOWED`. The Edge choice itself is trusted from the adult's client and not recorded server-side (accepted limitation, ADR 0016). TalkyTown stores no synthesized audio; the sidecar logs no request bodies.
+
+## Phase 10 first names in guided missions
+
+Meet a New Friend asks the child to introduce themselves ("I'm Sam", "My name is Sam").
+Product decision of 2026-12-05: a child may say a **first name** freely, so "my name is",
+"me llamo" and "mi nombre es" no longer flag child input. Child input still blocks full
+names, last names and surnames ("my full name", "my last name", "surname", "apellido(s)",
+"nombre completo"), school, address, birthday, contact and the other identity rules above.
+
+Provider output still cannot ask for the child's name, full name or surname (EN/ES), and
+the trusted avatar self-introduction exception is unchanged. Mission prompts invite the
+child to introduce themselves without asking "What is your name?". Every catalogue opening,
+prompt and reaction is tested against provider-output review for both avatars. Arbitrary
+names remain indistinguishable from harmless words; the alias rules are unchanged.

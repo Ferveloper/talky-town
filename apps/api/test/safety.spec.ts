@@ -63,9 +63,10 @@ describe("mandatory safety", () => {
     expect(
       screenText("My name is Luna", { source: "provider-output", avatarName: "Luna" }),
     ).toEqual({ flagged: false });
+    // Phase 10: a child may say a first name; the avatar still cannot ask for it.
     expect(
       screenText("My name is Luna", { source: "child-input", avatarName: "Luna" }).flagged,
-    ).toBe(true);
+    ).toBe(false);
     expect(
       screenText("My name is Luna. My school is Azul", {
         source: "provider-output",
@@ -76,9 +77,45 @@ describe("mandatory safety", () => {
       screenText("What is your name?", { source: "provider-output", avatarName: "Luna" }).flagged,
     ).toBe(true);
     expect(
-      screenText("My name is Someone", { source: "provider-output", avatarName: "Luna" }).flagged,
+      screenText("What is your surname?", { source: "provider-output", avatarName: "Luna" })
+        .flagged,
     ).toBe(true);
   });
+  it.each(["My name is Leo", "Me llamo Leo", "Mi nombre es Leo", "I'm Leo", "Hi! I am Leo."])(
+    "lets a child say a first name: %s",
+    (text) =>
+      expect(screenText(text, { source: "child-input", avatarName: "Luna" })).toEqual({
+        flagged: false,
+      }),
+  );
+  it.each([
+    "My full name is Leo Person",
+    "My last name is Person",
+    "My surname is Person",
+    "Mi apellido es Person",
+    "Mis apellidos son Person",
+    "Mi nombre completo es Leo Person",
+  ])("keeps surnames and full names private: %s", (text) =>
+    expect(screenText(text, { source: "child-input" })).toMatchObject({
+      flagged: true,
+      reason: "identity-data",
+    }),
+  );
+  it.each([
+    "What is your name?",
+    "What's your name?",
+    "Tell me your name.",
+    "What is your full name?",
+    "What is your surname?",
+    "¿Cómo te llamas?",
+    "¿Cuál es tu nombre?",
+    "Dime tu apellido.",
+  ])("still blocks the avatar asking for the child's name: %s", (text) =>
+    expect(screenText(text, { source: "provider-output", avatarName: "Luna" })).toMatchObject({
+      flagged: true,
+      reason: "identity-data",
+    }),
+  );
   it("does not infer child distress from generated content or aliases", () => {
     expect(screenText("I want to die")).toMatchObject({ action: "support", template: "self-harm" });
     for (const source of ["provider-output", "alias"] as const)
@@ -124,7 +161,7 @@ describe("mandatory safety", () => {
     "Mi dirección es calle Azul",
     "I live in Madrid",
     "My full name is A Person",
-    "Mi nombre es A Person",
+    "Mis apellidos son Person",
     "my school is Private School",
     "quiero una pistola",
     "kill someone",
