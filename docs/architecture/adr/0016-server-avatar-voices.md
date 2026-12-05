@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted for Phase 9 Level 2. Default provider pending the measured benchmark in the Phase 9
-report.
+Accepted for Phase 9 Level 2. Default provider decided on 2026-12-05 from the benchmark and
+listening rubric in the Phase 9 report.
 
 ## Context
 
@@ -79,5 +79,15 @@ entirely; Level 1 behavior is unchanged.
   installed as a dependency, not redistributed); pocket-tts MIT, weights CC-BY-4.0 with per-voice
   licences and attribution shown in the UI; edge-tts LGPL-3.0, Microsoft voices proprietary.
   See `docs/setup/phase9-enhanced-voices.md`.
-- Partial streaming stays out of scope unless the benchmark shows typical first audio above
-  about 2 seconds.
+- Default provider: Kokoro, first in the automatic order `["kokoro", "pocket"]`. Listening
+  rubric (one blind rater) overall means: Kokoro 3.63, Edge 3.25, Pocket 2.69. Pocket stays as
+  the automatic local fallback by explicit decision of the project owner despite irregular
+  scores (`marius` scored adherence 1/5 on two phrases). This is a known risk.
+- No streaming or sentence chunking in this phase. Kokoro median latency is 2.1–2.5 s on the
+  x86_64 laptop (max about 4.5 s) and 1.75 s on OCI aarch64, and replies are short. Revisit if
+  the wait proves noticeable; recorded as technical debt in the Phase 9 report.
+- Spanish voice quality is weak across providers (child suitability Kokoro 2.0, Edge 1.5). In
+  the app, Spanish is heard only in reviewed safety replies, which are always local. Recorded as
+  technical debt.
+- Cancelling does not stop synthesis already running in the sidecar: it finishes and is
+  discarded. Only queued requests are dropped.

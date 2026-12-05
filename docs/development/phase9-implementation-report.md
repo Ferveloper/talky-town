@@ -151,7 +151,7 @@ Final mobile review identified a tall sticky composer overlapping the reply at 3
 - `packages/shared/src/safety-response-templates.ts`
 - `README.md`
 
-## Level 2 — Enhanced avatar voices (in progress)
+## Level 2 — Enhanced avatar voices
 
 Branch `feat/phase-9-enhanced-tts` from `develop` at `1223684`. Design: [ADR 0016](../architecture/adr/0016-server-avatar-voices.md); setup and licences: [enhanced voices](../setup/phase9-enhanced-voices.md).
 
@@ -184,10 +184,89 @@ Fixed fictional corpus: 4 English replies (61–146 characters) and 2 Spanish su
 | Edge online               | 0.9–1.2 s                                                             | 1.2–1.8 s        | 1.7–1.9 s             | n/a (network)    | —        |
 | Pocket TTS (CPU, PyTorch) | 110 s first run (includes gated download of English + Spanish models) | 4.0 s            | 6.7 s (146 chars)     | 0.71–0.87        | ~1.47 GB |
 
-Pocket TTS was verified with an operator read token after accepting the Hugging Face conditions (a fine-grained token without repository access was correctly denied). It is about twice as slow as Kokoro end to end and uses about three times the memory; its upstream `generate_audio_stream` could reduce first-audio latency but is not used because the service returns whole files. Kokoro produces whole utterances (no streaming), so first audio equals total synthesis time: about 2 s for typical short replies and ~4.5 s for long ones. This sits at the approved ~2 s threshold; sentence chunking is the documented next step if listening tests confirm the wait is noticeable. Human listening scores (naturalness, pronunciation, child suitability, text adherence) are pending; samples are generated locally in `apps/speech/samples/` (git-ignored). The default automatic choice remains Kokoro until those scores are recorded.
+Pocket TTS was verified with an operator read token after accepting the Hugging Face conditions (a fine-grained token without repository access was correctly denied). It is about twice as slow as Kokoro end to end and uses about three times the memory; its upstream `generate_audio_stream` could reduce first-audio latency but is not used because the service returns whole files. Kokoro produces whole utterances (no streaming), so first audio equals total synthesis time: about 2 s for typical short replies and ~4.5 s for long ones. This sits at the approved ~2 s threshold; sentence chunking is the documented next step if listening tests confirm the wait is noticeable. Samples are generated locally in `apps/speech/samples/` (git-ignored); the listening scores are recorded below.
 
-### Pending before Level 2 acceptance
+### Listening rubric (2026-12-05)
 
-- Human listening rubric for Kokoro, Pocket TTS and Edge samples.
-- Real-device check: Chrome with sidecar running (Kokoro English and Spanish, Replay, Stop, cancellation on navigation; Edge online after explicit adult choice).
-- Final security/privacy review of the speech endpoint and sidecar.
+Blind listening by the project author (one rater). The 6 phrases are the fixed fictional corpus in `apps/speech/scripts/benchmark.py` (4 English, 2 Spanish with reviewed-safety wording). Providers were hidden as A/B/C in a seeded random order per phrase. Each sample was scored 1–5 on naturalness, pronunciation, child suitability and text adherence. 16 samples in total: Pocket Spanish was excluded because its `lola` voice was retired (licence not stated). Samples were generated on the x86_64 laptop on 2026-11-07.
+
+| Provider   | Samples          | Naturalness | Pronunciation | Child suitability | Adherence | Overall |
+| ---------- | ---------------- | ----------- | ------------- | ----------------- | --------- | ------- |
+| Kokoro     | 6                | 3.50        | 4.17          | 3.00              | 3.83      | 3.63    |
+| Edge       | 6                | 2.67        | 4.50          | 2.50              | 3.33      | 3.25    |
+| Pocket TTS | 4 (English only) | 2.50        | 3.25          | 2.50              | 2.50      | 2.69    |
+
+Overall mean by language: English, Kokoro 4.13, Edge 3.56, Pocket 2.69. Spanish, Kokoro 2.63, Edge 2.63. Pocket is irregular: Luna (`alba`) scored 4.75 on phrase 1, but Max (`marius`) scored adherence 1/5 on phrases 2 and 4. Spanish child suitability is low for every provider (Kokoro 2.0, Edge 1.5). With a single rater, the scores are indicative, not statistically meaningful.
+
+### Decisions (2026-12-05)
+
+- **Default provider: Kokoro.** It is first in the automatic order `["kokoro", "pocket"]` in `apps/web/lib/speech/voice-plan.ts`.
+- **Pocket TTS stays as the automatic local fallback**, unchanged, by explicit decision of the project owner despite its irregular scores. Known risk: `marius` scored adherence 1/5 on two of its four phrases.
+- **Edge online is never automatic.** It needs an explicit, tab-scoped adult choice, and reviewed safety replies are never voiced in the cloud (API `422 SPEECH_CLOUD_NOT_ALLOWED`; the client plan falls back to automatic).
+- **No streaming or sentence chunking in this phase.** Kokoro median latency is 2.1–2.5 s on the x86_64 laptop (max about 4.5 s) and 1.75 s on OCI aarch64, and replies are short. Recorded as technical debt.
+- **Spanish voice quality is weak across providers.** In the app, Spanish is heard only in reviewed safety replies, which are always local. Recorded as technical debt.
+
+### aarch64 validation and benchmark
+
+OCI Ampere server (4 CPUs, 23 GB RAM, Ubuntu 24.04, Node 20, Python 3.12), base commit `0dbd661`: lint, typecheck, format and build pass. Unit/HTTP 648, PostgreSQL 153, Playwright 96 passed + 4 skipped, sidecar 26.
+
+| Provider    | Load   | Median synthesis | Max    | Real-time factor | Peak RSS |
+| ----------- | ------ | ---------------- | ------ | ---------------- | -------- |
+| Kokoro int8 | 1.62 s | 1.75 s           | 3.51 s | 0.42             | 431 MB   |
+
+Pocket TTS was not benchmarked there, because no Hugging Face tokens are copied to the shared server.
+
+### Security and privacy review
+
+Code review at extra-high effort over `develop...feat/phase-9-enhanced-tts`: 15 findings (3 important, 12 minor), all addressed in commit `fde3e5b` "fix(voice): harden server voice cancellation, timeouts and cloud safety".
+
+Important:
+
+- Transient failures (busy, timeout, autoplay blocked) no longer disable a provider for the conversation. Only `SPEECH_PROVIDER_UNAVAILABLE`, `SPEECH_UPSTREAM_FAILED` and `SPEECH_FAILED` do.
+- Cancellation now propagates browser → BFF → API → sidecar, and the sidecar drops requests whose client disconnected while queued.
+- Timeout ordering: sidecar 55 s (10 s queue + 45 s synthesis) < API 60 s < web prepare 70 s < BFF 150 s.
+
+Minor:
+
+- Reviewed safety templates are never sent to Edge.
+- Audio body read errors map to `SPEECH_TIMEOUT` or `SPEECH_SERVICE_UNAVAILABLE`.
+- `SPEECH_SERVICE_URL` path prefixes are honoured; a query or hash is rejected.
+- The provider list retries with backoff and shows «Cargando voces…» while loading.
+- Each local provider has its own synthesis lock.
+- Timed-out task exceptions are consumed.
+- Pocket voice licences are stated: `alba` CC BY 4.0, `marius` CC0; `lola` removed, so Pocket is English-only.
+- Docker Compose uses `restart: on-failure:3`.
+- An empty `SPEECH_TIMEOUT_MS` uses the default.
+- The setup doc latency uses measured figures.
+- Partial model downloads are cleaned up.
+
+Accepted by design: the adult's Edge consent is enforced only on the client, as documented in ADR 0016.
+
+Results after the fixes: unit/HTTP 672 (API 509, web 115, ai-core 41, shared 7), sidecar 33, PostgreSQL 153, Playwright 96 + 4 skipped. lint, typecheck, build, format and ruff pass. `uv.lock` unchanged.
+
+### Real-device check (2026-12-05)
+
+Stack running on OCI from the fixes worktree, reached through an SSH tunnel, in the Chromium-based browser pane of the Claude desktop app. A human listened to every playback. All results were as expected:
+
+- Kokoro English play, Stop and in-memory Replay (no second synthesis request).
+- Kokoro Spanish safety reply.
+- Leaving the screen while «Preparando voz…» aborts the download and nothing plays.
+- Edge online after the explicit adult choice: about 1.6 s to audio.
+- With Edge selected, the safety reply stayed on Kokoro.
+
+Observations:
+
+- The embedded browser reported `document.hidden = true` while visible. The app intentionally refuses to start, and cancels, voice on hidden pages; two attempts were blocked until visibility was forced for testing. Minor UX debt: pressing «Escuchar» while hidden plays nothing but still switches the label to «Volver a escuchar».
+- On cancel, synthesis already running in the sidecar finishes and is discarded; only queued requests are dropped.
+
+### Technical debt
+
+- No streaming or sentence chunking (first audio equals total synthesis time).
+- Spanish voice quality is weak across providers.
+- Hidden-page playback attempt changes the button label without playing.
+- Running synthesis is not interrupted on cancel.
+- Listening rubric has a single rater.
+
+### Readiness
+
+**PHASE 9 LEVEL 2 READY FOR PR to `develop`.** Remaining steps: commit, PR, CI, merge, tag `v0.8-voice-mvp`.
