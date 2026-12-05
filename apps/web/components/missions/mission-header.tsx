@@ -23,10 +23,7 @@ export function MissionHeader({
         <h2 lang="en">{title}</h2>
         <strong className="mission-percent">{progress}%</strong>
       </div>
-      <label htmlFor="mission-progress" className="sr-only">
-        Progreso de la misión
-      </label>
-      <progress id="mission-progress" value={progress} max={100} />
+      <progress aria-label="Progreso de la misión" value={progress} max={100} />
       {current ? (
         <p className="mission-current" data-testid="mission-current">
           <strong>Ahora: {current.label}</strong>
