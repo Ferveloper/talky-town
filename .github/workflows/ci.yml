@@ -91,7 +91,8 @@ jobs:
 
   browser:
     name: Browser acceptance (Node 20 / Linux)
-    runs-on: ubuntu-latest
+    # Playwright 1.60 cannot install Chromium on ubuntu-latest (26.04); unpin after upgrading it.
+    runs-on: ubuntu-24.04
     needs: validate
     env:
       E2E_DATABASE_URL: postgresql://talkytown:talkytown@localhost:5432/talkytown_e2e?schema=public
