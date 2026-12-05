@@ -1,4 +1,10 @@
-import type { AgeBand, LearningLevel, PracticeMode, TurnRole } from "@talkytown/shared";
+import type {
+  AgeBand,
+  LearningLevel,
+  MissionCode,
+  PracticeMode,
+  TurnRole,
+} from "@talkytown/shared";
 import type { AiConversationResponse } from "./ai-response.schema";
 export * from "./ai-response.schema";
 export * from "./ai-response.parser";
@@ -14,6 +20,8 @@ export type ConversationRequest = {
   message: string;
   missionPrompt?: string;
   missionObjective?: string;
+  /** Trusted catalogue data. `reaction` is set only when the server advanced progress. */
+  missionContext?: { code: MissionCode; scenario: string; reaction?: string };
   avatar?: { name: string; personality: string };
   previousTurns?: ConversationMessage[];
 };

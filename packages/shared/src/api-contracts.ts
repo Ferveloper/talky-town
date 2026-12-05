@@ -6,6 +6,7 @@ import type {
   VocabularyItemSummary,
 } from "./index";
 import type { SessionResponse } from "./conversation-contracts";
+import type { MissionObjectiveView } from "./missions";
 export type AdultIdentity = { id: string; displayAlias: string; role: "adult" };
 export type DemoLoginResponse = {
   accessToken: string;
@@ -34,7 +35,12 @@ export type ChildProfileResponse = {
   gamificationLevel: number;
   streakDays: number;
 };
-export type MissionResponse = MissionSummary & { id: string };
+export type MissionResponse = MissionSummary & {
+  id: string;
+  icon: string;
+  difficulty: 1 | 2 | 3;
+  objectives: MissionObjectiveView[];
+};
 export type ProgressResponse = {
   childProfileId: string;
   learningLevel: LearningLevel;

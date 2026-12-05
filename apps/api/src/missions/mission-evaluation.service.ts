@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { fail } from "../common/api-error";
-import { missionRules, missionProgressSteps } from "./mission-rules";
+import { missionProgressSteps } from "@talkytown/shared";
+import { missionRules } from "./mission-rules";
 @Injectable()
 export class MissionEvaluationService {
   context(code: string, currentProgress: number, projectedProgress: number) {

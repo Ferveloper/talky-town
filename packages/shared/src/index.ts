@@ -6,6 +6,7 @@ export * from "./provider-contracts";
 export * from "./frontend-contracts";
 export * from "./safety-response-templates";
 export * from "./speech-contracts";
+export * from "./missions";
 
 export type LearningLevel = "starter" | "explorer" | "hero";
 
@@ -114,38 +115,3 @@ export const initialAvatars = [
     personality: "Energetic mission buddy",
   },
 ] satisfies AvatarSummary[];
-
-export const initialMissions = [
-  {
-    code: "meet-a-new-friend",
-    title: "Meet a New Friend",
-    description: "Say hello and practice simple greetings.",
-    minAge: 5,
-    maxAge: 7,
-    estimatedXp: 25,
-  },
-  {
-    code: "animal-adventure",
-    title: "Animal Adventure",
-    description: "Talk about favorite animals with Luna.",
-    minAge: 5,
-    maxAge: 10,
-    estimatedXp: 30,
-  },
-  {
-    code: "ice-cream-shop",
-    title: "Ice Cream Shop",
-    description: "Order a treat in English.",
-    minAge: 8,
-    maxAge: 12,
-    estimatedXp: 40,
-  },
-  {
-    code: "space-explorer",
-    title: "Space Explorer",
-    description: "Answer questions on a safe space trip.",
-    minAge: 8,
-    maxAge: 12,
-    estimatedXp: 50,
-  },
-] satisfies MissionSummary[];

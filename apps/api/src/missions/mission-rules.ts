@@ -52,4 +52,3 @@ export const missionRules: Record<string, MissionRule> = {
     ],
   },
 };
-export const missionProgressSteps = [0, 33, 67, 100] as const;
