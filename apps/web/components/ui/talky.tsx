@@ -10,8 +10,11 @@ import {
   PawPrint,
   Flag,
   BadgeCheck,
+  Trophy,
+  Star,
+  Rocket,
 } from "lucide-react";
-import type { ProgressResponse, ChildProfileResponse, MissionResponse } from "@talkytown/shared";
+import type { ProgressResponse, ChildProfileResponse } from "@talkytown/shared";
 import { cn } from "@/lib/utils";
 import { Button, type ButtonProps } from "./button";
 export function TalkyButton({ className, ...props }: ButtonProps) {
@@ -143,52 +146,26 @@ export function ProfileCard({ profile }: { profile: ChildProfileResponse }) {
     </Link>
   );
 }
-export function MissionCard({
-  mission,
-  onStart,
-  busy,
-}: {
-  mission: MissionResponse;
-  onStart: () => void;
-  busy: boolean;
-}) {
-  const icons: Record<string, string> = {
-    "animal-adventure": "🐾",
-    "meet-a-new-friend": "👋",
-    "ice-cream-shop": "🍦",
-    "space-explorer": "🚀",
-  };
-  return (
-    <TalkyCard className="mission-card">
-      <span className="mission-art" aria-hidden>
-        {icons[mission.code] || "⭐"}
-      </span>
-      <h2 lang="en">{mission.title}</h2>
-      <p lang="en">{mission.description}</p>
-      <p className="reward-label">
-        <Sparkles size={18} aria-hidden />
-        {mission.estimatedXp} XP de recompensa al completar
-      </p>
-      <TalkyButton onClick={onStart} disabled={busy}>
-        Empezar {mission.title}
-      </TalkyButton>
-    </TalkyCard>
-  );
+const badgeIcons: Record<string, typeof Award> = {
+  "message-circle": MessageCircle,
+  mic: Mic,
+  "paw-print": PawPrint,
+  flag: Flag,
+  flame: Flame,
+  sparkles: Sparkles,
+  "badge-check": BadgeCheck,
+  trophy: Trophy,
+  star: Star,
+  rocket: Rocket,
+};
+export function BadgeIcon({ icon, size = 44 }: { icon: string; size?: number }) {
+  const Icon = badgeIcons[icon] || Award;
+  return <Icon size={size} aria-hidden />;
 }
 export function RewardBadgeCard({ badge }: { badge: ProgressResponse["badgeCatalog"][number] }) {
-  const icons: Record<string, typeof Award> = {
-    "message-circle": MessageCircle,
-    mic: Mic,
-    "paw-print": PawPrint,
-    flag: Flag,
-    flame: Flame,
-    sparkles: Sparkles,
-    "badge-check": BadgeCheck,
-  };
-  const Icon = icons[badge.icon] || Award;
   return (
     <TalkyCard className={cn("badge-card", !badge.unlocked && "locked")}>
-      <Icon size={44} aria-hidden />
+      <BadgeIcon icon={badge.icon} />
       <h3 lang="en">{badge.title}</h3>
       <p lang="en">{badge.description}</p>
       <span>{badge.unlocked ? "¡Conseguida!" : "Por descubrir"}</span>

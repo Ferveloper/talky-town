@@ -1074,3 +1074,271 @@ progress::-moz-progress-bar {
     scroll-behavior: auto !important;
   }
 }
+
+/* Phase 10: guided missions */
+.mission-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.mission-card-top .mission-art {
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  font-size: 3rem;
+  border-radius: 28px;
+}
+.xp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: #ffe28a;
+  border: 2px solid #916d00;
+  color: #3d2c00;
+  font-weight: 700;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+.mission-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 12px 0 4px;
+  color: #333;
+}
+.age-chip {
+  border-radius: 999px;
+  background: #eaf8fe;
+  border: 1px solid #c7e9fa;
+  padding: 4px 12px;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.difficulty-stars {
+  display: inline-flex;
+  gap: 2px;
+}
+.difficulty-stars .star-on {
+  color: #916d00;
+  fill: #ffcc33;
+}
+.difficulty-stars .star-off {
+  color: #52626c;
+}
+.mission-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #2d5a0e;
+  font-weight: 700;
+}
+.mission-card.featured {
+  max-width: 520px;
+  margin: 0 auto;
+  border: 3px solid #40c4ff;
+}
+.recommended-mission {
+  margin-top: 8px;
+}
+.recommended-mission .back-link {
+  display: inline-block;
+  margin-top: 18px;
+}
+.mission-header {
+  margin-bottom: 20px;
+  padding: 20px 24px;
+}
+.mission-header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mission-header-title h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.4rem;
+  color: #00668a;
+}
+.mission-header-icon {
+  font-size: 2rem;
+}
+.mission-percent {
+  font-size: 1.3rem;
+  color: #00668a;
+}
+.mission-current {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 12px;
+}
+.mission-current q {
+  font-weight: 700;
+  color: #00668a;
+}
+.mission-checklist {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.mission-checklist li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 2px solid #c9d6db;
+  background: #f5f6f3;
+  color: #333;
+  padding: 6px 14px;
+  font-weight: 600;
+}
+.mission-checklist li.current {
+  border-color: #00668a;
+  background: #eaf8fe;
+}
+.mission-checklist li.done {
+  border-color: #2d5a0e;
+  background: #e9f5da;
+  color: #1f3f0a;
+}
+.mission-celebration {
+  background: #fff1bf;
+  border: 3px solid #ffcc33;
+  border-radius: 20px;
+  color: #3d2c00;
+  font-size: 1.3rem;
+  font-weight: 700;
+  padding: 14px;
+  text-align: center;
+  animation: pop 0.5s ease;
+}
+.mission-summary h1 {
+  margin-bottom: 8px;
+}
+.summary-hero {
+  display: flex;
+  justify-content: center;
+}
+.xp-breakdown {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0;
+}
+.xp-breakdown div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.xp-breakdown dt {
+  font-weight: 600;
+}
+.xp-breakdown dd {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1f3f0a;
+}
+.objective-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.objective-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #52626c;
+}
+.objective-list li.done {
+  color: #1f3f0a;
+  font-weight: 700;
+}
+.objective-list small {
+  display: block;
+  font-weight: 500;
+  color: #52626c;
+}
+.summary-badges {
+  display: flex;
+  flex-direction: column;
+}
+.new-badge-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+}
+.new-badge-card h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.new-badge-card p {
+  margin: 4px 0;
+}
+.new-badge-card strong {
+  color: #00668a;
+}
+.new-badge-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #ffcc33;
+  border: 3px solid #333;
+  color: #333;
+}
+.mission-tip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 32px;
+  background: #e8f5ff;
+  border: 2px solid #c7e9fa;
+  padding: 14px 22px;
+  text-align: left;
+}
+.mission-tip svg {
+  flex: none;
+  color: #00668a;
+}
+.summary-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+}
+.summary-actions .primary-action {
+  font-size: 1.2rem;
+}
+@media (max-width: 540px) {
+  .mission-card-top .mission-art {
+    width: 76px;
+    height: 76px;
+    font-size: 2.4rem;
+  }
+  .mission-header {
+    padding: 16px;
+  }
+  .mission-checklist li {
+    font-size: 0.92rem;
+    padding: 6px 10px;
+  }
+  .new-badge-card {
+    gap: 12px;
+  }
+}

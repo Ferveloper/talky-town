@@ -10,6 +10,7 @@ import { POST as end } from "../app/api/conversations/sessions/[sessionId]/end/r
 import { POST as testProvider } from "../app/api/ai-providers/[providerType]/test/route";
 import { POST as message } from "../app/api/conversations/sessions/[sessionId]/messages/route";
 import { GET as profiles } from "../app/api/child-profiles/route";
+import { GET as summary } from "../app/api/conversations/sessions/[sessionId]/summary/route";
 import { GET as turns } from "../app/api/conversations/sessions/[sessionId]/turns/route";
 import { POST as speech } from "../app/api/conversations/sessions/[sessionId]/turns/[turnId]/speech/route";
 import { GET as speechProviders } from "../app/api/speech/providers/route";
@@ -118,6 +119,18 @@ describe("actual BFF Route Handlers", () => {
       { params: { sessionId: "s" } },
     );
     expect(vi.mocked(fetch).mock.calls[1]?.[0]).toMatch(/turns\?cursor=turn&limit=50$/);
+  });
+  it("proxies the read-only session summary with the adult token and encoded id", async () => {
+    await summary(request("/api/summary", { method: "GET" }), { params: { sessionId: "a/b" } });
+    const [url, init] = vi.mocked(fetch).mock.calls[0]!;
+    expect(url).toMatch(/\/conversations\/sessions\/a%2Fb\/summary$/);
+    expect(init).toMatchObject({
+      method: "GET",
+      headers: { Authorization: "Bearer test-token" },
+    });
+    state.token = undefined;
+    expect((await summary(request("/api/summary", { method: "GET" }))).status).toBe(401);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
   it("returns controlled no-store failures without rejected text", async () => {
     vi.mocked(fetch).mockRejectedValue(new Error("private provider content"));
