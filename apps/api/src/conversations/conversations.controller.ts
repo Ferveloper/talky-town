@@ -15,6 +15,7 @@ import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { fail } from "../common/api-error";
 import { ConversationsService } from "./conversations.service";
+import { SessionSummaryService } from "./session-summary.service";
 import { StartSessionDto } from "./dto/start-session.dto";
 import { SendMessageDto } from "./dto/send-message.dto";
 import { ListTurnsQueryDto } from "./dto/list-turns-query.dto";
@@ -23,7 +24,10 @@ import { ListTurnsQueryDto } from "./dto/list-turns-query.dto";
 @UseGuards(JwtAuthGuard)
 @Controller("conversations/sessions")
 export class ConversationsController {
-  constructor(private readonly conversations: ConversationsService) {}
+  constructor(
+    private readonly conversations: ConversationsService,
+    private readonly summaries: SessionSummaryService,
+  ) {}
   @Post() async start(
     @CurrentUser() user: AdultIdentity,
     @Body() input: StartSessionDto,
@@ -35,6 +39,9 @@ export class ConversationsController {
   }
   @Get(":id") get(@CurrentUser() user: AdultIdentity, @Param("id") id: string) {
     return this.conversations.get(user.id, id);
+  }
+  @Get(":id/summary") summary(@CurrentUser() user: AdultIdentity, @Param("id") id: string) {
+    return this.summaries.summary(user.id, id);
   }
   @Get(":id/turns") turns(
     @CurrentUser() user: AdultIdentity,

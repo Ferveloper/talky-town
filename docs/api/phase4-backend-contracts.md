@@ -3,6 +3,8 @@
 Historical Phase 4 baseline. [Phase 5 contracts](phase5-provider-contracts.md)
 extend provider configuration/execution and replace per-message active-selection
 checking with session provider/model pinning. Other Phase 4 domain rules remain.
+[Phase 10 mission contracts](phase10-mission-contracts.md) replace the mission engine
+table, extend the vocabulary and add the session summary route.
 
 ## Runtime and authentication
 

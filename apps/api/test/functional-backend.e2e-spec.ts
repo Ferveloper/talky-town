@@ -277,6 +277,7 @@ describe("complete Phase 4 HTTP slice", () => {
       "/conversations/sessions/{id}/turns",
       "/conversations/sessions/{id}/messages",
       "/conversations/sessions/{id}/end",
+      "/conversations/sessions/{id}/summary",
       "/ai-providers",
       "/ai-providers/active",
     ])
