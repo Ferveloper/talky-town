@@ -14,7 +14,11 @@ type Options = {
   login?: boolean;
   logout?: boolean;
   long?: boolean;
+  /** Success responses are audio, passed through without caching (Phase 9 Level 2). */
+  audio?: boolean;
 };
+const audioTypes = ["audio/wav", "audio/mpeg"];
+const maxAudio = 20 * 1024 * 1024;
 
 export function backendUrl(path: string) {
   return new URL(path, process.env.TALKYTOWN_API_URL || "http://localhost:3001").toString();
@@ -99,18 +103,33 @@ export function handler(options: Options) {
     const timeout =
       Number.isFinite(configured) && configured > 0 ? configured : options.long ? 150000 : 10000;
     const timer = setTimeout(() => controller.abort(), timeout);
+    // Audio synthesis holds the speech sidecar's only CPU slot: when the browser gives up
+    // (Stop, navigation, its own timeout) abort upstream too, so the API frees it at once.
+    const signal = options.audio
+      ? AbortSignal.any([controller.signal, request.signal])
+      : controller.signal;
     try {
       const upstream = await fetch(backendUrl(path), {
         method: options.method,
         body,
         cache: "no-store",
         redirect: "error",
-        signal: controller.signal,
+        signal,
         headers: {
           "Content-Type": "application/json",
           ...(token && !options.public ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
+      if (options.audio && upstream.ok) {
+        const type = upstream.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
+        const audio = Buffer.from(await upstream.arrayBuffer());
+        if (!audioTypes.includes(type) || !audio.byteLength || audio.byteLength > maxAudio)
+          return result({ code: "INVALID_RESPONSE" }, 502);
+        return new NextResponse(audio, {
+          status: 200,
+          headers: { ...cacheHeaders, "Content-Type": type, "X-Content-Type-Options": "nosniff" },
+        });
+      }
       let data: Record<string, unknown>;
       try {
         const value: unknown = await upstream.json();
@@ -157,6 +176,9 @@ export function handler(options: Options) {
       }
       return result(data, upstream.status);
     } catch {
+      // Nobody reads this response; the status only keeps logs honest.
+      if (options.audio && request.signal.aborted && !controller.signal.aborted)
+        return result({ code: "CLIENT_CLOSED" }, 499);
       return result(
         { code: controller.signal.aborted ? "BACKEND_TIMEOUT" : "BACKEND_UNAVAILABLE" },
         controller.signal.aborted ? 504 : 503,

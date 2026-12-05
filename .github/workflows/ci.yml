@@ -72,9 +72,27 @@ jobs:
       - name: Build
         run: pnpm build
 
+  speech:
+    name: Speech sidecar (Python 3.12)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/speech
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.5"
+      # Base + dev only: fakes cover providers; no model, torch or network voice downloads.
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
   browser:
     name: Browser acceptance (Node 20 / Linux)
-    runs-on: ubuntu-latest
+    # Playwright 1.60 cannot install Chromium on ubuntu-latest (26.04); unpin after upgrading it.
+    runs-on: ubuntu-24.04
     needs: validate
     env:
       E2E_DATABASE_URL: postgresql://talkytown:talkytown@localhost:5432/talkytown_e2e?schema=public

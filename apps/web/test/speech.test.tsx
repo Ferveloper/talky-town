@@ -224,23 +224,24 @@ describe("local bilingual synthesis", () => {
   });
   it("handles asynchronous voiceschanged and cleans up playback on unmount", async () => {
     const synthesis = installSynthesis([]);
-    const { result, unmount } = renderHook(() => useSpeechOutput("luna"));
+    const { result, unmount } = renderHook(() => useSpeechOutput("luna", "session-1"));
     const turn = {
       id: "a",
       role: "avatar",
       content: "Hello!",
     } as import("@talkytown/shared").TurnResponse;
-    expect(result.current.voiceFor(turn)).toBeUndefined();
+    expect(result.current.planFor(turn)).toBeUndefined();
     synthesis.getVoices = () => localVoices;
     act(() => synthesis.dispatchEvent(new Event("voiceschanged")));
-    expect(result.current.voiceFor(turn)?.lang).toBe("en-US");
+    const plan = result.current.planFor(turn);
+    expect(plan?.kind === "browser" && plan.voice.lang).toBe("en-US");
     act(() => result.current.play(turn));
     unmount();
     expect(synthesis.cancellations).toBe(1);
   });
   it("tab hiding and auth-session clearing stop actual playback", () => {
     const synthesis = installSynthesis();
-    const { result } = renderHook(() => useSpeechOutput("luna"));
+    const { result } = renderHook(() => useSpeechOutput("luna", "session-1"));
     const turn = {
       id: "a",
       role: "avatar",
@@ -258,7 +259,7 @@ describe("local bilingual synthesis", () => {
   it("never speaks a child turn and fails a stalled playback without a speaking claim", () => {
     vi.useFakeTimers();
     const synthesis = installSynthesis();
-    const { result } = renderHook(() => useSpeechOutput("luna"));
+    const { result } = renderHook(() => useSpeechOutput("luna", "session-1"));
     const child = {
       id: "a",
       role: "child",

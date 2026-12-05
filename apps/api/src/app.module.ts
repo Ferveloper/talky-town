@@ -11,6 +11,7 @@ import { MissionsModule } from "./missions/missions.module";
 import { ConversationsModule } from "./conversations/conversations.module";
 import { AiProvidersModule } from "./ai-providers/ai-providers.module";
 import { ProgressModule } from "./progress/progress.module";
+import { SpeechModule } from "./speech/speech.module";
 import { validateApiConfig } from "./config/api-config";
 
 @Module({
@@ -30,6 +31,7 @@ import { validateApiConfig } from "./config/api-config";
     AiProvidersModule,
     ConversationsModule,
     ProgressModule,
+    SpeechModule,
   ],
 })
 export class AppModule {}

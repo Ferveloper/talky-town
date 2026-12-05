@@ -25,6 +25,10 @@ const env = {
   JWT_SECRET: "isolated-browser-only-secret-at-least-32-characters",
   AI_CLOUD_API_KEY: "",
   AI_LOCAL_API_KEY: "",
+  // Deterministic stand-in for the optional Python speech sidecar (scripts/e2e-speech.cjs).
+  SPEECH_SERVICE_URL: "http://127.0.0.1:3102",
+  SPEECH_SERVICE_TOKEN: "isolated-browser-speech-token-at-least-32-chars",
+  SPEECH_TIMEOUT_MS: "5000",
 };
 function run(args) {
   const entry = process.env.npm_execpath;

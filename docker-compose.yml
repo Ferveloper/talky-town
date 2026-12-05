@@ -17,5 +17,22 @@ services:
       timeout: 5s
       retries: 10
 
+  # Optional Phase 9 Level 2 avatar voices. Start with: docker compose --profile speech up -d speech
+  # Download Kokoro first (apps/speech/scripts/download_models.py); models are mounted read-only.
+  # Requires SPEECH_SERVICE_TOKEN (32+ characters, same value as the API): without it the
+  # sidecar exits at startup, so restarts are capped instead of looping forever.
+  speech:
+    profiles: ["speech"]
+    build: ./apps/speech
+    container_name: talkytown-speech
+    restart: on-failure:3
+    environment:
+      SPEECH_SERVICE_TOKEN: ${SPEECH_SERVICE_TOKEN:-}
+      SPEECH_PROVIDERS: ${SPEECH_PROVIDERS:-kokoro}
+    ports:
+      - "127.0.0.1:${SPEECH_PORT:-8100}:8100"
+    volumes:
+      - ./apps/speech/models:/models:ro
+
 volumes:
   talkytown_postgres_data:

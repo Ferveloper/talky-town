@@ -52,3 +52,10 @@ export function safetyResponseLocale(text: string): "en" | "es" | undefined {
   }
   return undefined;
 }
+/**
+ * True for the exact reviewed safety catalogue text. Used to keep these replies on local
+ * voices: they may reveal a child's disclosure by context, so they never go to a cloud voice.
+ */
+export function isReviewedSafetyResponse(text: string): boolean {
+  return safetyResponseLocale(text) !== undefined;
+}

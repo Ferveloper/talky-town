@@ -11,6 +11,8 @@ import { POST as testProvider } from "../app/api/ai-providers/[providerType]/tes
 import { POST as message } from "../app/api/conversations/sessions/[sessionId]/messages/route";
 import { GET as profiles } from "../app/api/child-profiles/route";
 import { GET as turns } from "../app/api/conversations/sessions/[sessionId]/turns/route";
+import { POST as speech } from "../app/api/conversations/sessions/[sessionId]/turns/[turnId]/speech/route";
+import { GET as speechProviders } from "../app/api/speech/providers/route";
 function request(
   path = "/api/auth/demo",
   options: { body?: string; origin?: string; header?: string; type?: string; method?: string } = {},
@@ -135,5 +137,79 @@ describe("actual BFF Route Handlers", () => {
     const response = await end(request(), { params: { sessionId: "session" } });
     expect(response.status).toBe(504);
     expect(await response.json()).toEqual({ code: "BACKEND_TIMEOUT" });
+  });
+  it("passes server speech audio through without caching and keeps JSON errors", async () => {
+    const context = { params: { sessionId: "s/1", turnId: "t 1" } };
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(new Uint8Array([82, 73, 70, 70]), {
+        headers: { "Content-Type": "audio/wav" },
+      }),
+    );
+    const ok = await speech(
+      request("/api/x", { body: JSON.stringify({ provider: "kokoro" }) }),
+      context,
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-type")).toBe("audio/wav");
+    expect(ok.headers.get("cache-control")).toBe("private, no-store");
+    expect(new Uint8Array(await ok.arrayBuffer())).toEqual(new Uint8Array([82, 73, 70, 70]));
+    const [url, init] = vi.mocked(fetch).mock.calls[0]!;
+    expect(url).toMatch(/\/conversations\/sessions\/s%2F1\/turns\/t%201\/speech$/);
+    expect(init?.headers).toMatchObject({ Authorization: "Bearer test-token" });
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response("<html>", { headers: { "Content-Type": "text/html" } }),
+    );
+    const html = await speech(request("/api/x", { body: "{}" }), context);
+    expect(html.status).toBe(502);
+    expect(await html.json()).toEqual({ code: "INVALID_RESPONSE" });
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ code: "SPEECH_BUSY", detail: "x" }, { status: 429 }),
+    );
+    const busy = await speech(request("/api/x", { body: "{}" }), context);
+    expect(busy.status).toBe(429);
+    expect(await busy.json()).toEqual({ code: "SPEECH_BUSY" });
+    const rejected = await speech(
+      request("/api/x", { body: "{}", origin: "https://evil.test" }),
+      context,
+    );
+    expect(rejected.status).toBe(403);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+  it("aborts the upstream speech request when the browser aborts", async () => {
+    let upstream: AbortSignal | undefined;
+    vi.mocked(fetch).mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_, reject) => {
+          upstream = init?.signal ?? undefined;
+          upstream?.addEventListener("abort", () => reject(upstream?.reason));
+        }),
+    );
+    const browser = new AbortController();
+    const pending = speech(
+      new NextRequest("http://localhost:3000/api/x", {
+        method: "POST",
+        signal: browser.signal,
+        headers: {
+          Origin: "http://localhost:3000",
+          "X-TalkyTown-Request": "1",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ provider: "kokoro" }),
+      }),
+      { params: { sessionId: "s", turnId: "t" } },
+    );
+    await vi.waitFor(() => expect(upstream).toBeDefined());
+    expect(upstream?.aborted).toBe(false);
+    browser.abort();
+    expect(upstream?.aborted).toBe(true);
+    const response = await pending;
+    expect(response.status).toBe(499);
+    expect(await response.json()).toEqual({ code: "CLIENT_CLOSED" });
+  });
+  it("proxies the read-only speech provider list", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ items: [] }));
+    const response = await speechProviders(request("/api/speech/providers", { method: "GET" }));
+    expect(await response.json()).toEqual({ items: [] });
+    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toMatch(/\/speech\/providers$/);
   });
 });

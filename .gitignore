@@ -43,3 +43,10 @@ test-results/
 # Uploads / generated artifacts
 tmp/
 .temp/
+
+# Python speech sidecar (models are downloaded explicitly, never committed)
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+apps/speech/samples/

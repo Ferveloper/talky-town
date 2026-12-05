@@ -1,5 +1,7 @@
 export type RecognitionLanguage = "en-US" | "es-ES";
 export type RecognitionMode = "local-only" | "browser-service";
+/** Adult-chosen avatar voice source. "edge" sends reply text to Microsoft (informed choice). */
+export type VoiceSource = "auto" | "kokoro" | "pocket" | "browser" | "edge";
 export type InputPhase =
   | "idle"
   | "requesting-permission"

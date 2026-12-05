@@ -6,6 +6,7 @@ export default [
   {
     ignores: [
       "**/node_modules/**",
+      "apps/speech/**",
       "**/.next/**",
       "**/dist/**",
       "**/build/**",

@@ -13,3 +13,11 @@ test-results
 pnpm-lock.yaml
 package-lock.json
 yarn.lock
+
+# Python speech sidecar
+apps/speech/.venv
+apps/speech/models
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+apps/speech/samples

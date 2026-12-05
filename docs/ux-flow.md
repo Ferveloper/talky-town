@@ -4,7 +4,7 @@ The current Phase 9 Level 1 flow is: landing → adult demo login → select/cre
 profile → child home/eligible mission → text or confirmed browser-voice conversation → stored summary/rewards.
 Adultos links to profile progress and explicit provider save/activate/test actions.
 Login preserves provider selection. The demo account and profiles are shared.
-Native voice controls follow the Phase 9 section below; map and enhanced speech-service concepts remain future design.
+Native voice controls follow the Phase 9 section below; optional server voices follow the Level 2 section; map concepts remain future design.
 
 Conversation states cover restoration, ready, sending, explicit retry, expired auth,
 safety review, ending and completed/abandoned. Restore every history page before
@@ -1416,3 +1416,7 @@ See [Phase 7 contract](api/phase7-gamification-contracts.md).
 Adultos offers an informed memory-only processing choice: verified local-only by default, or explicitly selected browser service that may process audio remotely. Return with internal navigation; reload resets the choice. Child activation is always a microphone button. Capture lasts at most 30 seconds; Stop finalizes, Discard aborts. English is default; Spanish is an explicit separate language. Final text stays editable and is never sent until confirmation. Send/confirm freezes the existing immutable operation; pending recovery remains manual. A draft must be sent or discarded before another capture.
 
 Replies expose manual Listen/Replay/Stop using local voices and exact safe backend text. The avatar listens/speaks only after actual native activity. Spanish wellbeing support never autoplays or uses an English substitute. Missing capabilities give the Stitch-style readable-text fallback. Hiding/navigation/logout/expiry/closure dispose speech resources and drafts while valid confirmed pending operations retain their original policy.
+
+### Phase 9 Level 2 server voices
+
+Adultos adds **Voz del acompañante**: Automática (default: local server voice if available, otherwise installed browser voice), Kokoro, Pocket TTS, browser voices only, or Microsoft Edge online (experimental, explicitly labelled as sending reply text to Microsoft). Unavailable server voices are shown disabled. The choice is memory-only like recognition. Each reply shows "Voz: …" with its source (and Pocket TTS attribution); Listen shows "Preparando voz…" while the server synthesizes, then the avatar speaks on real playback. Replay reuses in-memory audio. If a server voice fails, the child sees a short message and the next press uses a local browser voice or the text stays readable; the online voice is never chosen automatically.
