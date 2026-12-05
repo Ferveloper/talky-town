@@ -82,12 +82,17 @@ describe("Phase 10 guided missions over HTTP", () => {
 
     const offTopic = await send(id, "I like dogs");
     expect(offTopic.body.session.missionProgress).toBe(0);
+    expect(offTopic.body.avatarTurn.content).toBe("Let's try again! Can you say hello to me?");
     expect(mock.mock.calls[0]![0].missionContext).toEqual({
       code: "meet-a-new-friend",
       scenario: "Luna is new in the park and wants to make a new friend.",
     });
 
-    expect((await send(id, "Hello!")).body.session.missionProgress).toBe(33);
+    const greeted = await send(id, "Hello!");
+    expect(greeted.body.session.missionProgress).toBe(33);
+    expect(greeted.body.avatarTurn.content).toBe(
+      "Hello! I'm happy to see you. Your turn! Introduce yourself, starting with I'm.",
+    );
     expect(mock.mock.calls[1]![0]).toMatchObject({
       missionObjective: "Can you say hello to me?",
       missionPrompt: "Your turn! Introduce yourself, starting with I'm.",
@@ -101,6 +106,9 @@ describe("Phase 10 guided missions over HTTP", () => {
 
     const done = await send(id, "I like dogs");
     expect(done.body.session).toMatchObject({ missionProgress: 100, status: "completed" });
+    expect(done.body.avatarTurn.content).toBe(
+      "Cool! Now we are friends. Great work! You completed the mission.",
+    );
     expect(mock.mock.calls[3]![0]).toMatchObject({
       missionPrompt: "Great work! You completed the mission.",
       missionContext: { reaction: "Cool! Now we are friends." },

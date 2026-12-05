@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MockAiProvider } from "./index";
+import { missionCatalog } from "@talkytown/shared";
+import { MockAiProvider, type ConversationRequest } from "./index";
 describe("MockAiProvider", () => {
   it.each(["What is your name?", "My mother uses a phone", "Can you address this question?"])(
     "allows educational language: %s",
@@ -55,5 +56,92 @@ describe("MockAiProvider", () => {
     expect(response.correction?.needed && response.correction.explanation).toBe('Say "I like".');
     expect(response.reply).toContain("Why do you like");
     expect((await provider.checkStatus()).available).toBe(true);
+  });
+  describe("guided missions", () => {
+    const base: ConversationRequest = {
+      ageBand: "8-10",
+      learningLevel: "explorer",
+      mode: "guided-mission",
+      message: "Mars is red",
+      missionObjective: "What colour is Mars?",
+      missionPrompt: "How do astronauts travel?",
+      missionContext: { code: "space-explorer", scenario: "Max is guiding a safe space trip." },
+    };
+    it("acknowledges an advanced objective and asks the next server prompt", async () => {
+      const provider = new MockAiProvider();
+      const input = {
+        ...base,
+        missionContext: { ...base.missionContext!, reaction: "Right! Mars is the red planet." },
+      };
+      const response = await provider.generateConversationReply(input);
+      expect(response).toEqual(await provider.generateConversationReply(input));
+      expect(response).toMatchObject({
+        reply: "Right! Mars is the red planet. How do astronauts travel?",
+        correction: { needed: false },
+        avatarEmotion: "happy",
+        safety: { flagged: false },
+      });
+    });
+    it("invites another try when the server did not advance", async () => {
+      const response = await new MockAiProvider().generateConversationReply({
+        ...base,
+        message: "Mars is blue",
+        missionPrompt: "What colour is Mars?",
+      });
+      expect(response.reply).toBe("Let's try again! What colour is Mars?");
+      expect(response.avatarEmotion).toBe("encouraging");
+    });
+    it("closes the mission with the last reaction and the completion prompt", async () => {
+      const response = await new MockAiProvider().generateConversationReply({
+        ...base,
+        message: "In a rocket",
+        missionPrompt: "Great work! You completed the mission.",
+        missionContext: {
+          ...base.missionContext!,
+          reaction: "Exactly! Astronauts fly in rockets.",
+        },
+      });
+      expect(response.reply).toBe(
+        "Exactly! Astronauts fly in rockets. Great work! You completed the mission.",
+      );
+    });
+    it("keeps corrections while guiding a mission", async () => {
+      const response = await new MockAiProvider().generateConversationReply({
+        ...base,
+        message: "I likes dogs",
+      });
+      expect(response.correction).toMatchObject({ needed: true, corrected: "I like dogs" });
+      expect(response.avatarEmotion).toBe("thinking");
+    });
+    it("replies differently for every mission", async () => {
+      const provider = new MockAiProvider();
+      const replies = await Promise.all(
+        missionCatalog.map(
+          async (mission) =>
+            (
+              await provider.generateConversationReply({
+                ...base,
+                message: "hello",
+                missionPrompt: mission.objectives[1].avatarPrompt,
+                missionContext: {
+                  code: mission.code,
+                  scenario: mission.scenario,
+                  reaction: mission.reactions[0],
+                },
+              })
+            ).reply,
+        ),
+      );
+      expect(new Set(replies).size).toBe(missionCatalog.length);
+    });
+    it("leaves free talk unchanged", async () => {
+      const response = await new MockAiProvider().generateConversationReply({
+        ageBand: "8-10",
+        learningLevel: "explorer",
+        mode: "free-talk",
+        message: "dog",
+      });
+      expect(response.reply).toBe("Nice practice! What animal do you like?");
+    });
   });
 });

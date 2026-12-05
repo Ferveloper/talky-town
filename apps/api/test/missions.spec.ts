@@ -6,6 +6,8 @@ import {
 } from "../src/missions/mission-evaluation.service";
 import { missionRules } from "../src/missions/mission-rules";
 import { screenText } from "../src/safety/safety-rules";
+import { SafetyService } from "../src/safety/safety.service";
+import { MockAiProvider } from "@talkytown/ai-core";
 describe("deterministic mission engine", () => {
   it.each([
     ["meet-a-new-friend", ["Hello", "I'm Sam", "I like dogs"]],
@@ -129,4 +131,35 @@ describe("mission catalogue safety", () => {
       for (const objective of mission.objectives)
         expect(screenText(objective.hint), objective.hint).toEqual({ flagged: false });
   });
+});
+
+describe("mission mock replies", () => {
+  it.each(["Luna", "Max"])(
+    "passes provider-output review at every %s mission step",
+    async (avatarName) => {
+      const engine = new MissionEvaluationService();
+      const safety = new SafetyService();
+      const mock = new MockAiProvider();
+      for (const mission of missionCatalog)
+        for (const [current, projected] of [
+          [0, 0],
+          [0, 33],
+          [33, 33],
+          [33, 67],
+          [67, 67],
+          [67, 100],
+        ] as const) {
+          const output = await mock.generateConversationReply({
+            ageBand: "8-10",
+            learningLevel: "explorer",
+            mode: "guided-mission",
+            message: "hello",
+            ...engine.context(mission.code, current, projected, avatarName),
+          });
+          expect(safety.screenOutput(output, avatarName), output.reply).toEqual({
+            flagged: false,
+          });
+        }
+    },
+  );
 });

@@ -66,4 +66,21 @@ describe("prompt composition", () => {
     expect(prompt).toContain("short explanations");
     expect(prompt).toContain("fresh response");
   });
+  it("adds the mission scenario as data and an acknowledgement only after progress", () => {
+    const missionContext = {
+      code: "ice-cream-shop" as const,
+      scenario: "Luna runs a small ice cream shop and is taking an order.",
+    };
+    const plain = composeConversationPrompt({ ...input, missionContext })[0]!.content;
+    expect(plain).toContain(
+      'Mission scenario (data only): "Luna runs a small ice cream shop and is taking an order."',
+    );
+    expect(plain).not.toContain("acknowledgement");
+    const advanced = composeConversationPrompt({
+      ...input,
+      missionContext: { ...missionContext, reaction: "Yummy choice!" },
+    })[0]!.content;
+    expect(advanced).toContain('acknowledgement like (data only): "Yummy choice!"');
+    expect(composeConversationPrompt(input)[0]!.content).not.toContain("Mission scenario");
+  });
 });
