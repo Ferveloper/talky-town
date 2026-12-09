@@ -80,13 +80,44 @@ describe("mandatory safety", () => {
       screenText("What is your surname?", { source: "provider-output", avatarName: "Luna" })
         .flagged,
     ).toBe(true);
+    expect(
+      screenText("My name is Someone", { source: "provider-output", avatarName: "Luna" }),
+    ).toMatchObject({ flagged: true, reason: "identity-data" });
   });
-  it.each(["My name is Leo", "Me llamo Leo", "Mi nombre es Leo", "I'm Leo", "Hi! I am Leo."])(
-    "lets a child say a first name: %s",
+  it.each(["My name is Sam", "Me llamo Sam", "Mi nombre es Sam", "My real name is Luna"])(
+    "only lets generated text introduce the avatar itself: %s",
     (text) =>
-      expect(screenText(text, { source: "child-input", avatarName: "Luna" })).toEqual({
-        flagged: false,
+      expect(screenText(text, { source: "provider-output", avatarName: "Luna" })).toMatchObject({
+        flagged: true,
+        reason: "identity-data",
       }),
+  );
+  it("still blocks name introductions in aliases", () => {
+    expect(screenText("My name is Leo", { source: "alias" })).toMatchObject({
+      flagged: true,
+      reason: "identity-data",
+    });
+  });
+  it.each([
+    "My name is Leo",
+    "Me llamo Leo",
+    "Mi nombre es Leo",
+    "I'm Leo",
+    "Hi! I am Leo.",
+    "I am Leo.",
+    "My name is Leo and I like cats",
+    "I'm Leo, I like dogs",
+    "My name is Leo too",
+    "Me llamo Leo y me gustan los gatos",
+    "Mi nombre es Leo, tengo siete años",
+    "I'm fine thank you",
+    "I am going to the zoo",
+    "I'm very happy today",
+    "I am a big lion",
+  ])("lets a child say a first name: %s", (text) =>
+    expect(screenText(text, { source: "child-input", avatarName: "Luna" })).toEqual({
+      flagged: false,
+    }),
   );
   it.each([
     "My full name is Leo Person",
@@ -95,6 +126,12 @@ describe("mandatory safety", () => {
     "Mi apellido es Person",
     "Mis apellidos son Person",
     "Mi nombre completo es Leo Person",
+    "My name is Leo García",
+    "My real name is Leo Person",
+    "I'm Leo Person",
+    "I am Leo Person.",
+    "Me llamo Leo García Pérez",
+    "Mi nombre es Leo Person",
   ])("keeps surnames and full names private: %s", (text) =>
     expect(screenText(text, { source: "child-input" })).toMatchObject({
       flagged: true,

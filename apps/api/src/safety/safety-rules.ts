@@ -1,4 +1,5 @@
 import { SAFE_REDIRECTION } from "@talkytown/shared";
+import { nameConnectorPattern, notFirstNamePattern } from "./introduction-words";
 export { SAFE_REDIRECTION };
 export type SafetyContext = {
   source: "child-input" | "provider-output" | "alias";
@@ -52,6 +53,10 @@ type Rule = {
   severity?: FlaggedSafetyDecision["severity"];
   template?: SafetyTemplate;
 };
+// "My name is Leo García": a first name followed by another name-like word.
+const fullNameIntroduction = new RegExp(
+  `\\b(?:my (?:real )?name is|me llamo|mi nombre es|i'?m|i am) (?!${notFirstNamePattern})[a-z]+ (?!${nameConnectorPattern})[a-z]+`,
+);
 // Direct mistreatment disclosures: child support, provider redirection below.
 const mistreatmentDisclosure =
   /\b(they are hurting me|my (parents|mom|dad|mother|father) (hit|hurt|hurts) me|me (hacen dano|lastiman) en casa|mis padres me (pegan|hacen dano)|mi (madre|padre|mama|papa) me (pega|hace dano))\b/;
@@ -135,7 +140,17 @@ const rules: Rule[] = [
     reason: "identity-data",
     category: "personal-data",
     sources: ["child-input"],
-    patterns: [/\b(my (full|last) name|surnames?|apellidos?|nombre completo)\b/],
+    patterns: [
+      /\b(my (full|last) name|surnames?|apellidos?|nombre completo)\b/,
+      fullNameIntroduction,
+    ],
+  },
+  {
+    // Generated text and aliases never introduce a person; screenText exempts the avatar.
+    reason: "identity-data",
+    category: "personal-data",
+    sources: ["provider-output", "alias"],
+    patterns: [/\b(my (real )?name is|me llamo|mi nombre es)\b/],
   },
   {
     reason: "identity-data",
