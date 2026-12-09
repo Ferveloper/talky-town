@@ -13,10 +13,7 @@ import {
   installSynthesis,
   runningRecognition,
 } from "./speech-fakes";
-const identity = vi.hoisted(() => ({
-  adult: { id: "adult" },
-  vocabulary: new Map<string, string[]>(),
-}));
+const identity = vi.hoisted(() => ({ adult: { id: "adult" } }));
 vi.mock("../components/layout/app-shell", () => ({
   useAdult: () => ({ ...identity, recognitionMode: "local-only" }),
 }));
@@ -65,7 +62,6 @@ function restore(path: string) {
 }
 beforeEach(() => {
   identity.adult.id = "adult";
-  identity.vocabulary.clear();
   sessionStorage.clear();
   installRecognition();
   installSynthesis();
@@ -205,7 +201,7 @@ describe("reviewed voice conversation integration", () => {
     expect(synthesis.utterances[0]?.voice?.lang).toBe("es-ES");
     expect(synthesis.utterances[0]?.text).toBe(content);
   });
-  it("blocked response creates no child bubble, vocabulary or XP celebration", async () => {
+  it("blocked response creates no child bubble or XP celebration", async () => {
     vi.mocked(api).mockImplementation(((path: string, method?: string) =>
       method === "POST"
         ? Promise.resolve({
@@ -225,7 +221,6 @@ describe("reviewed voice conversation integration", () => {
     await screen.findByText(reviewedSafetyResponses.distress["8-10"]);
     expect(view.container.querySelector(".bubble.child")).toBeNull();
     expect(view.container.querySelector(".celebration")).toBeNull();
-    expect(identity.vocabulary.size).toBe(0);
   });
   it("hiding clears unconfirmed voice while preserving an ordinary typed draft", async () => {
     await mount();

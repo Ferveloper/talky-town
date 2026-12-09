@@ -20,13 +20,12 @@ import {
   clearBrowserSession,
   RETENTION_MS,
 } from "../lib/pending";
-const state = vi.hoisted(() => ({ vocabulary: new Map<string, string[]>() }));
 vi.mock("../lib/api", async (original) => ({
   ...(await original<typeof import("../lib/api")>()),
   api: vi.fn(),
 }));
 vi.mock("../components/layout/app-shell", () => ({
-  useAdult: () => ({ adult: { id: "adult" }, vocabulary: state.vocabulary }),
+  useAdult: () => ({ adult: { id: "adult" } }),
 }));
 const session: SessionResponse = {
   id: "session",
@@ -83,7 +82,6 @@ function defaultApi(path: string) {
 }
 beforeEach(() => {
   sessionStorage.clear();
-  state.vocabulary.clear();
   vi.mocked(api).mockImplementation(defaultApi as typeof api);
 });
 afterEach(() => {
@@ -128,7 +126,6 @@ describe("conversation boundaries", () => {
     expect(readPending(sessionStorage, "adult", "profile", "session")).toBeNull();
     expect(view.container.querySelectorAll(".bubble.child")).toHaveLength(0);
     expect(view.container.querySelectorAll(".celebration")).toHaveLength(0);
-    expect(state.vocabulary.size).toBe(0);
   });
   it("logout removes every pending key and invalidates a late response", async () => {
     let resolve!: (response: MessageResponse) => void;
@@ -159,7 +156,6 @@ describe("conversation boundaries", () => {
     await act(async () => resolve(reply));
     expect(sessionStorage.length).toBe(0);
     expect(view.container.querySelectorAll(".bubble")).toHaveLength(0);
-    expect(state.vocabulary.size).toBe(0);
   });
   it("announces message XP separately from badges and suppresses replay celebrations", async () => {
     vi.mocked(api).mockImplementation(((path: string, method?: string) =>

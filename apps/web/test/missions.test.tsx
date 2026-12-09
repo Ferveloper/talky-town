@@ -27,7 +27,7 @@ vi.mock("../lib/api", async (original) => ({
   api: vi.fn(),
 }));
 vi.mock("../components/layout/app-shell", () => ({
-  useAdult: () => ({ adult: { id: "adult" }, vocabulary: new Map<string, string[]>() }),
+  useAdult: () => ({ adult: { id: "adult" } }),
 }));
 
 const missions: MissionResponse[] = missionCatalog.map((m, index) => ({
@@ -348,9 +348,10 @@ describe("guided-mission conversation", () => {
   it("renders the mission header and celebrates completion once", async () => {
     const done = { ...session, status: "completed" as const, missionProgress: 100, xpEarned: 45 };
     mockMission({
-      childTurn: turn("c", "cat", "child"),
+      // Server total 40 = 5 practice + 35 reward (differs on purpose from the catalogue's 30).
+      childTurn: { ...turn("c", "cat", "child"), xpAwarded: 5 },
       avatarTurn: turn("a", "Wow!"),
-      xpAwarded: 5,
+      xpAwarded: 40,
       practicedVocabulary: ["cat"],
       awardedBadges: [],
       safety: { flagged: false },
@@ -362,7 +363,7 @@ describe("guided-mission conversation", () => {
     expect(screen.queryByText(/Misión completada/)).toBeNull();
     fireEvent.change(screen.getByLabelText("Tu mensaje en inglés"), { target: { value: "cat" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
-    await screen.findByText(/¡Misión completada! \+30 XP/);
+    await screen.findByText(/¡Misión completada! \+35 XP/);
     expect(screen.getByRole("link", { name: "Ver resumen" })).toBeVisible();
     view.unmount();
     // Reload: a restored completed session does not repeat the celebration.

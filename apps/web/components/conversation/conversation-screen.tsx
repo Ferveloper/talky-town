@@ -89,7 +89,7 @@ export function ConversationScreen({
   );
 }
 function ScopedConversation({ profileId, sessionId }: { profileId: string; sessionId: string }) {
-  const { adult, vocabulary, recognitionMode = "local-only", voiceSource = "auto" } = useAdult();
+  const { adult, recognitionMode = "local-only", voiceSource = "auto" } = useAdult();
   const [profile, setProfile] = useState<ChildProfileResponse>();
   const [session, setSession] = useState<SessionResponse>();
   const [turns, setTurns] = useState<TurnResponse[]>([]);
@@ -100,7 +100,8 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
   const [pending, setPending] = useState<Pending | null>(null);
   const [celebration, setCelebration] = useState("");
   const [badgeCelebration, setBadgeCelebration] = useState("");
-  const [missionDone, setMissionDone] = useState(false);
+  // Completion reward reported by the server for this session (null until completed here).
+  const [missionReward, setMissionReward] = useState<number | null>(null);
   const [storageWarning, setStorageWarning] = useState(false);
   const [endFailed, setEndFailed] = useState(false);
   const inflight = useRef(false);
@@ -135,7 +136,7 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
     setPending(null);
     setCelebration("");
     setBadgeCelebration("");
-    setMissionDone(false);
+    setMissionReward(null);
     setPhase("auth-expired");
     setError(errorText(new ApiError(401, { code: "UNAUTHORIZED" })));
   });
@@ -153,7 +154,6 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
       if (operation) clearPending(operation);
       else discardPending();
       setPending(null);
-      vocabulary.delete(sessionId);
       setPhase(error.status === 401 ? "auth-expired" : "safety-review");
     } else setPhase("retryable-error");
     setError(errorText(error));
@@ -171,7 +171,6 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
       if (!current()) return;
       if (found.childProfileId !== profileId) {
         setPending(null);
-        vocabulary.delete(sessionId);
         throw new ApiError(404, { code: "RESOURCE_NOT_FOUND" });
       }
       setSession(found);
@@ -295,9 +294,6 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
       );
       setSession(response.session);
       if (!response.safety.flagged) {
-        vocabulary.set(sessionId, [
-          ...new Set([...(vocabulary.get(sessionId) || []), ...response.practicedVocabulary]),
-        ]);
         if (
           response.xpAwarded > 0 &&
           celebrateOnce(`${adult.id}:${sessionId}:message:${operation.payload.requestId}`)
@@ -313,7 +309,10 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
             response.session.mode === "guided-mission" &&
             celebrateOnce(`${adult.id}:${sessionId}:mission-completed`)
           )
-            setMissionDone(true);
+            // Server-authoritative: the message total minus the practice XP of the same turn.
+            setMissionReward(
+              Math.max(0, response.xpAwarded - (response.childTurn?.xpAwarded ?? 0)),
+            );
         }
       }
       setPhase(response.session.status === "active" ? "ready" : response.session.status);
@@ -396,7 +395,7 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
                       ? "speaking"
                       : phase === "sending"
                         ? "thinking"
-                        : celebration || badgeCelebration || missionDone
+                        : celebration || badgeCelebration || missionReward !== null
                           ? "celebrating"
                           : "encouraging"
                 }
@@ -437,7 +436,7 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
                   </p>
                 )}
               </div>
-              {missionDone && mission && <MissionCelebration xp={mission.estimatedXp} />}
+              {missionReward !== null && <MissionCelebration xp={missionReward} />}
               {celebration && (
                 <p className="celebration" role="status">
                   {celebration}
@@ -601,7 +600,6 @@ export function SessionSummaryScreen({
   profileId: string;
   sessionId: string;
 }) {
-  const { vocabulary } = useAdult();
   const [data, setData] = useState<{
     summary: SessionSummaryResponse;
     profile: ChildProfileResponse;
@@ -615,7 +613,6 @@ export function SessionSummaryScreen({
     ])
       .then(([summary, profile]) => {
         if (summary.session.childProfileId !== profileId) {
-          vocabulary.delete(sessionId);
           throw new ApiError(404, { code: "RESOURCE_NOT_FOUND" });
         }
         setData({ summary, profile });

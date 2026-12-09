@@ -27,8 +27,8 @@ export function MissionHeader({
       {current ? (
         <p className="mission-current" data-testid="mission-current">
           <strong>Ahora: {current.label}</strong>
-          <span lang="en">
-            Prueba: <q>{current.hint}</q>
+          <span>
+            Prueba: <q lang="en">{current.hint}</q>
           </span>
         </p>
       ) : (
