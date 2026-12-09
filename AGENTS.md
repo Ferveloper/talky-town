@@ -19,7 +19,8 @@ Always preserve these principles:
 - The child experience must be playful, safe and simple.
 - The parent experience must be clean, trustworthy and understandable.
 - The MVP must work without paid AI keys through a mock provider.
-- Never ask children for personal data.
+- Never ask children for personal data. The only exception is a first name in a guided
+  introduction (ADR 0018); see section 8.
 - Use aliases, not real names, in demo data.
 - Provide safe error/retry guidance when AI or provider configuration fails, and graceful voice fallbacks.
 - Gamification should support learning, not distract from it.
@@ -182,7 +183,7 @@ Architectural rules:
 
 Never implement features that ask children for:
 
-- Full name
+- Full name or surname
 - Address
 - Phone number
 - School name
@@ -190,6 +191,11 @@ Never implement features that ask children for:
 - Private family information
 - Contact details
 - Photos or sensitive personal data
+
+A first name is the only exception (ADR 0018, Phase 10): Meet a New Friend may invite
+the child to introduce themselves ("I'm Sam"), never by asking "What is your name?".
+Child input with a surname or full name stays blocked, and providers still cannot ask
+for any name.
 
 Unsafe or unsuitable topics must be redirected in a friendly way.
 

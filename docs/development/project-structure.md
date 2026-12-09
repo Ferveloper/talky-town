@@ -29,7 +29,7 @@ Phase 8 structure:
 - app/api: explicit same-origin BFF Route Handlers; no arbitrary catch-all proxy.
 - lib/server: server-only cookie/BFF and layout identity verification.
 - lib/api.ts and lib/pending.ts: typed browser transport and bounded immutable operations.
-- components: reusable UI/layout/profile/conversation/gamification/parent/provider/safety groups.
+- components: reusable UI/layout/profile/conversation/gamification/missions/parent/provider/safety groups.
 - public/avatars: local Luna and dedicated Max PNGs.
 - test: actual Route Handler, pending-storage and React boundary tests.
 - e2e: real Next/Nest/PostgreSQL/Mock journeys, controlled HTTP faults and visual/axe checks.
@@ -126,3 +126,12 @@ No Prisma schema/migration or frontend files change.
 `apps/web/lib/speech` owns narrow speech interfaces, capability checks, native adapters, voice selection and cancellation coordination. Feature hooks/controls stay in `components/conversation`; no new global hooks/state library. `components/parent/voice-preferences.tsx` is separate from LLM settings. `packages/shared/src/safety-response-templates.ts` holds exact reviewed presentation strings/locale only; API moderation and response selection remain unchanged. Unit/component speech fakes live in web test; Playwright fakes only replace native APIs while Next/Nest/PostgreSQL stay real. Level 1 adds no speech service, Prisma changes or ML runtime.
 
 Level 2 adds `apps/speech`, a Python 3.12 FastAPI sidecar managed by uv (not a pnpm workspace package): `talkytown_speech/catalog.py` (fixed voice catalogue and licences), `providers/` (kokoro, pocket, edge, fake), `scripts/download_models.py` (pinned downloads) and pytest suites. `apps/api/src/speech` holds the authenticated turn-speech endpoint and sidecar client; `apps/web/lib/speech/server-synthesis.ts`, `voice-plan.ts` and `use-speech-providers.ts` hold the client adapter and fallback chain. `scripts/e2e-speech.cjs` is the Playwright stand-in for the sidecar.
+
+## Phase 10 guided missions
+
+- `packages/shared/src/missions.ts`: `missionCatalog` (single source of mission texts, icon and difficulty), `objectiveIndex`, `withAvatar`, `findMissionDefinition`, `initialMissions`. `conversation-contracts.ts` adds `SessionSummaryResponse`; `api-contracts.ts` extends `MissionResponse`.
+- `apps/api/src/missions/mission-rules.ts`: predicates only. `mission-evaluation.service.ts` builds the provider `missionContext`. `apps/api/src/conversations/session-summary.service.ts` rebuilds the summary (route `GET /conversations/sessions/:id/summary`).
+- `packages/ai-core`: `ConversationRequest.missionContext`, a data-only scenario/reaction line in `composeConversationPrompt` and a mission-aware Mock.
+- `apps/web/components/missions/`: `mission-selector-card.tsx` (`MissionSelectorCard`, `DifficultyStars`), `recommended-mission.tsx` (`RecommendedMission`), `mission-header.tsx` (`MissionHeader`), `mission-celebration.tsx` (`MissionCelebration`) and `mission-summary.tsx` (`MissionSummary`). The BFF adds `app/api/conversations/sessions/[sessionId]/summary/route.ts`. The old `MissionCard` in `components/ui/talky.tsx` is removed and `BadgeIcon` is shared with the rewards screen.
+- Tests: `packages/shared/src/missions.test.ts`, `apps/api/test/{missions,guided-missions.e2e,session-summary.e2e,session-summary.database}-spec`, `apps/web/test/missions.test.tsx`, and the Playwright spec `apps/web/e2e/missions.spec.ts` (uses the `./speech-test` fixture).
+- No Prisma schema or migration change. See [ADR 0017](../architecture/adr/0017-guided-mission-catalogue.md).

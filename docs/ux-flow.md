@@ -484,14 +484,15 @@ Niño.
 - Nivel.
 - Racha.
 - Botón "Hablar libremente".
-- Botón "Ir a una misión".
+- Misión recomendada («Tu próxima misión»): una sola tarjeta con la primera misión adecuada a la edad que el niño aún no ha completado (`RecommendedMission`).
+- Enlace "Ir a una misión" al listado completo.
 - Botón "Mis premios".
 - Botón pequeño "Volver al adulto".
 
 ### Acciones
 
 - Iniciar conversación libre.
-- Elegir misión.
+- Empezar la misión recomendada o elegir otra en el listado.
 - Ver recompensas.
 - Volver.
 
@@ -505,7 +506,9 @@ Niño.
 |              [ Avatar animado ]                  |
 |                                                  |
 | [Hablar libremente]                              |
-| [Ir a una misión]                                |
+| Tu próxima misión                                |
+| [ Animal Adventure · +30 XP · Empezar ]          |
+| Ir a una misión →                                |
 | [Mis premios]                                    |
 |                                                  |
 | Adulto                                           |
@@ -518,6 +521,7 @@ Niño.
 - Muy poco texto.
 - Estado de progreso visible.
 - Visualmente alegre.
+- La home no lista todo el catálogo: muestra solo la próxima misión no completada. Si el niño las ha completado todas, aparece un mensaje de enhorabuena y puede repetir cualquiera desde el listado; si no hay misiones para su edad, se ofrece la conversación libre.
 
 ---
 
@@ -533,21 +537,25 @@ Niño.
 
 ### Contenido
 
-Tarjetas de misión:
+Tarjetas de misión (`MissionSelectorCard`, ruta `/child/:id/missions`, título «Elige tu misión»):
 
-- Nombre.
+- Nombre (en inglés).
 - Icono.
-- Edad recomendada.
-- Dificultad.
-- XP estimado.
+- Edad recomendada («5–7 años»).
+- Dificultad en estrellas, de 1 a 3, con nombre accesible «Dificultad: N de 3».
+- XP estimado («+25 XP»).
 - Breve descripción.
+- Marca «Completada» si el perfil ya la ha completado.
+- Botón «Empezar <misión>».
+
+Todo el contenido (icono, dificultad, objetivos) viene del catálogo compartido `packages/shared/src/missions.ts` a través de `GET /child-profiles/:id/missions` ([ADR 0017](architecture/adr/0017-guided-mission-catalogue.md)).
 
 ### Misiones MVP
 
-- Meet a New Friend.
-- Animal Adventure.
-- Ice Cream Shop.
-- Space Explorer.
+- Meet a New Friend (5–7, dificultad 1, +25 XP).
+- Animal Adventure (5–10, dificultad 1, +30 XP).
+- Ice Cream Shop (8–12, dificultad 2, +40 XP).
+- Space Explorer (8–12, dificultad 3, +50 XP).
 
 ### Wireframe textual
 
@@ -568,8 +576,9 @@ Tarjetas de misión:
 
 ### Criterios UX
 
-- Mostrar solo misiones adecuadas a la edad.
+- Mostrar solo misiones adecuadas a la edad: el listado contiene las misiones del catálogo cuyo rango de edad incluye la edad del perfil (por ejemplo, 2 a los 6 años y 3 a los 8).
 - Las misiones deben parecer aventuras, no deberes.
+- Las completadas siguen disponibles para repetir.
 
 ---
 
@@ -593,15 +602,19 @@ Niño.
 - Botón de micrófono.
 - Botón de enviar.
 - XP ganado.
-- Progreso de misión.
+- Cabecera de misión (`MissionHeader`, solo en misiones guiadas): icono y título, porcentaje, barra de progreso con nombre accesible «Progreso de la misión», objetivo actual («Ahora: …») con una pista en inglés («Prueba: "I like cats."») y checklist de los tres objetivos marcados como cumplido, actual o pendiente.
+- Celebración al completar la misión (`MissionCelebration`): «¡Misión completada! +N XP», una sola vez por sesión; no se repite al recargar.
 - Botón finalizar.
 
 ### Wireframe textual
 
 ```txt
 +--------------------------------------------------+
-| Animal Adventure                     [Salir]     |
-| Progreso: █████░░░░ 50% · +15 XP                 |
+| 🐾 Animal Adventure                      67%     |
+| Progreso: ██████░░░                              |
+| Ahora: Nombra otro animal · Prueba: "An elephant!"|
+| (✔ Nombra un animal) (✔ Di qué animal te gusta)  |
+| (○ Nombra otro animal)                           |
 |                                                  |
 |              [ Avatar: escuchando ]              |
 |                                                  |
@@ -621,6 +634,8 @@ Niño.
 - El historial no debe parecer chat técnico.
 - La corrección debe aparecer como ayuda, no como error grave.
 - Si voz no funciona, texto sigue disponible.
+- En misión guiada el niño siempre sabe qué se le pide: objetivo actual en español y pista en inglés. El avatar abre con el texto del catálogo y reacciona al objetivo cumplido; si no se cumple, anima a intentarlo de nuevo.
+- El progreso solo cambia cuando lo confirma el servidor.
 
 ---
 
@@ -636,13 +651,17 @@ Niño.
 
 ### Contenido
 
-- Mensaje de celebración.
-- XP ganado.
-- Badge desbloqueado, si aplica.
+- Mensaje de celebración con el alias del niño («¡Buen trabajo, …!», «¡Gran intento, …!» si la misión no se completó, «Tu práctica sigue abierta» si la sesión está activa).
+- XP ganado, desglosado en «Práctica» y «Extra de misión» (o «Extra por terminar» en conversación libre); «Progreso total» y nivel cuando están disponibles.
+- Objetivos de la misión, cumplidos o pendientes, con su pista en inglés, y «¡Misión completada!» o «Misión sin completar · N%».
+- Insignias nuevas desbloqueadas en la sesión, si aplica.
 - Palabras practicadas.
-- Corrección amable principal.
-- Botón "Otra misión".
-- Botón "Volver a inicio".
+- «Recuerda»: consejo en español de la misión (no aparece en conversación libre).
+- Botón "Otra misión" (o "Continuar conversación" si la sesión sigue activa).
+- Botón "Volver al inicio".
+- Botón "Ver mi progreso".
+
+El resumen (`MissionSummary`) se carga de `GET /conversations/sessions/:id/summary`, reconstruido desde datos guardados, por lo que sobrevive a una recarga y no muestra texto libre del niño.
 
 ### Wireframe textual
 
@@ -653,18 +672,21 @@ Niño.
 | Ganaste +35 XP                                   |
 | Desbloqueaste: Animal Explorer                   |
 |                                                  |
+| Práctica +15 XP · Extra de misión +30 XP         |
+| Objetivos: ✔ ✔ ✔  ¡Misión completada!            |
 | Palabras practicadas: dog, cat, bird             |
-| Pequeña mejora: "I like dogs"                   |
+| Recuerda: para decir lo que te gusta usa «I like»|
 |                                                  |
 | [Otra misión]                                    |
-| [Volver a inicio]                                |
+| [Volver al inicio]                               |
+| [Ver mi progreso]                                |
 +--------------------------------------------------+
 ```
 
 ### Criterios UX
 
 - Refuerzo positivo primero.
-- Correcciones breves.
+- Correcciones breves (la corrección amable aparece durante la conversación; el resumen no repite texto libre del niño).
 - Celebración visual.
 - Evitar listas largas.
 
@@ -1120,13 +1142,15 @@ Redirigir contenido no adecuado sin generar miedo, castigo o exceso de explicaci
 
 ## 15.2 Misiones
 
+Textos, pistas, reacciones del avatar y consejos de las cuatro misiones viven en el catálogo compartido (`packages/shared/src/missions.ts`, [ADR 0017](architecture/adr/0017-guided-mission-catalogue.md)).
+
 ### Mission 1 — Meet a New Friend
 
 Objetivo:
 
 - Saludar.
-- Expresar un gusto sobre un tema seguro, sin pedir nombre ni edad.
-- Decir un gusto simple.
+- Presentarse con el nombre de pila ("I'm Sam", "My name is Sam"). El niño puede decir su nombre; el avatar nunca se lo pregunta y el apellido, el colegio o la dirección siguen bloqueados ([ADR 0018](architecture/adr/0018-child-may-say-first-name.md)).
+- Decir un gusto simple ("I like dogs").
 
 Edad:
 
@@ -1136,9 +1160,9 @@ Edad:
 
 Objetivo:
 
-- Nombrar animales.
-- Decir animal favorito.
-- Usar "I like...".
+- Nombrar un animal.
+- Decir qué animal le gusta ("I like cats").
+- Nombrar un animal distinto del primero.
 
 Edad:
 
@@ -1148,8 +1172,9 @@ Edad:
 
 Objetivo:
 
-- Pedir un helado.
-- Usar "I want..." o "Can I have...?"
+- Pedir un helado ("Can I have an ice cream, please?", "I want...", "I'd like...").
+- Elegir un sabor (vanilla, chocolate o strawberry).
+- Dar las gracias ("Thank you!").
 
 Edad:
 
@@ -1159,7 +1184,7 @@ Edad:
 
 Objetivo:
 
-- Responder preguntas temáticas.
+- Responder tres preguntas temáticas: qué brilla de noche, de qué color es Marte y cómo viajan los astronautas.
 - Practicar colores, objetos y acciones.
 
 Edad:
@@ -1420,3 +1445,7 @@ Replies expose manual Listen/Replay/Stop using local voices and exact safe backe
 ### Phase 9 Level 2 server voices
 
 Adultos adds **Voz del acompañante**: Automática (default: local server voice if available, otherwise installed browser voice), Kokoro, Pocket TTS, browser voices only, or Microsoft Edge online (experimental, explicitly labelled as sending reply text to Microsoft). Unavailable server voices are shown disabled. The choice is memory-only like recognition. Each reply shows "Voz: …" with its source (and Pocket TTS attribution); Listen shows "Preparando voz…" while the server synthesizes, then the avatar speaks on real playback. Replay reuses in-memory audio. If a server voice fails, the child sees a short message and the next press uses a local browser voice or the text stays readable; the online voice is never chosen automatically.
+
+## Phase 10 guided missions
+
+Guided missions show the child what to do: the home recommends one mission, `/missions` lists those for the child's age, the conversation header shows objective, hint and checklist, completing a mission celebrates once, and the session summary is rebuilt from stored data. Component list in [project structure](development/project-structure.md); contracts in [Phase 10 mission contracts](api/phase10-mission-contracts.md); decisions in [ADR 0017](architecture/adr/0017-guided-mission-catalogue.md) and [ADR 0018](architecture/adr/0018-child-may-say-first-name.md).

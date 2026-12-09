@@ -108,7 +108,7 @@ Diseño recomendado:
 
 Ejemplo de experiencia:
 
-> El avatar saluda, pregunta por animales o colores favoritos, enseña 2 o 3 palabras y premia la participación, sin pedir nombres ni datos personales.
+> El avatar saluda, pregunta por animales o colores favoritos, enseña 2 o 3 palabras y premia la participación, sin pedir datos personales. En Meet a New Friend el niño puede presentarse con su nombre de pila si quiere («I'm Sam»), pero el avatar nunca pregunta su nombre y los apellidos siguen bloqueados (ADR 0018).
 
 ### 6.2 Niños de 8 a 10 años
 
@@ -334,7 +334,7 @@ El MVP incluirá las siguientes funcionalidades.
 
 #### Seguridad infantil
 
-- No solicitar datos personales.
+- No solicitar datos personales. El nombre de pila en la presentación guiada es la única excepción (ADR 0018).
 - Rechazar o redirigir temas no apropiados.
 - Prompts adaptados a menores.
 - Validación básica de entrada y salida.
