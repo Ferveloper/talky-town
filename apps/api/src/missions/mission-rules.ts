@@ -64,6 +64,6 @@ export const missionRules: Record<
   "space-explorer": [
     (text) => has(text, ["star", "moon"]),
     (text) => has(text, ["red"]),
-    (text) => has(text, ["rocket", "fly"]),
+    (text) => has(text, ["rocket", "spaceship", "space ship", "spacecraft", "shuttle", "fly"]),
   ],
 };

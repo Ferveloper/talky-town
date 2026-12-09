@@ -57,6 +57,24 @@ describe("deterministic mission engine", () => {
     const result = new MissionEvaluationService().evaluate(code, progress, message, []);
     expect(result).toEqual({ progress, completed: false });
   });
+  it.each([
+    ["animal-adventure", 0, "A monkey", []],
+    ["animal-adventure", 33, "I love giraffes", ["A monkey"]],
+    ["animal-adventure", 67, "A zebra", ["lion", "I like lions"]],
+    ["animal-adventure", 67, "Two mice and a sheep", ["owl", "I like owls"]],
+    ["space-explorer", 67, "In a spaceship", []],
+    ["space-explorer", 67, "By space shuttle", []],
+    ["space-explorer", 67, "In a space ship", []],
+    ["space-explorer", 67, "A spacecraft!", []],
+  ])("advances %s from %i with %j", (code, progress, message, history) => {
+    const result = new MissionEvaluationService().evaluate(code, progress, message, history);
+    expect(result.progress).toBe(progress === 0 ? 33 : progress === 33 ? 67 : 100);
+  });
+  it("does not count the first animal again, even in the plural", () => {
+    const engine = new MissionEvaluationService();
+    expect(engine.evaluate("animal-adventure", 67, "Lions!", ["lion"]).progress).toBe(67);
+    expect(engine.evaluate("animal-adventure", 67, "Foxes", ["fox"]).progress).toBe(67);
+  });
   it("does not advance off-topic, repeat animal, or completed mission", () => {
     const engine = new MissionEvaluationService();
     expect(engine.evaluate("animal-adventure", 0, "Hello", []).progress).toBe(0);

@@ -364,6 +364,9 @@ describe("guided-mission conversation", () => {
     fireEvent.change(screen.getByLabelText("Tu mensaje en inglés"), { target: { value: "cat" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
     await screen.findByText(/¡Misión completada! \+35 XP/);
+    // The completing turn announces only its practice XP; the reward has its own message.
+    expect(screen.getByText("¡Buen trabajo! +5 XP")).toBeVisible();
+    expect(screen.queryByText(/\+40 XP/)).toBeNull();
     expect(screen.getByRole("link", { name: "Ver resumen" })).toBeVisible();
     view.unmount();
     // Reload: a restored completed session does not repeat the celebration.

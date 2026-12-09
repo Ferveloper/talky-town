@@ -294,25 +294,26 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
       );
       setSession(response.session);
       if (!response.safety.flagged) {
+        const finishesMission =
+          response.session.mode === "guided-mission" && response.session.status === "completed";
+        // Server-authoritative split: the turn's own practice XP vs. the mission reward.
+        const practiceXp = response.childTurn?.xpAwarded ?? 0;
+        // The turn that completes a mission announces only its practice XP here; the reward
+        // has its own celebration, matching the summary's Práctica / Extra de misión.
+        const messageXp = finishesMission ? practiceXp : response.xpAwarded;
         if (
-          response.xpAwarded > 0 &&
+          messageXp > 0 &&
           celebrateOnce(`${adult.id}:${sessionId}:message:${operation.payload.requestId}`)
         )
-          setCelebration(`¡Buen trabajo! +${response.xpAwarded} XP`);
+          setCelebration(`¡Buen trabajo! +${messageXp} XP`);
         const newBadges = response.awardedBadges.filter((code) =>
           celebrateOnce(`${adult.id}:${profileId}:badge:${code}`),
         );
         if (newBadges.length) setBadgeCelebration("¡Nueva insignia!");
         if (response.session.status === "completed") {
           celebrateOnce(`${adult.id}:${sessionId}:completed`);
-          if (
-            response.session.mode === "guided-mission" &&
-            celebrateOnce(`${adult.id}:${sessionId}:mission-completed`)
-          )
-            // Server-authoritative: the message total minus the practice XP of the same turn.
-            setMissionReward(
-              Math.max(0, response.xpAwarded - (response.childTurn?.xpAwarded ?? 0)),
-            );
+          if (finishesMission && celebrateOnce(`${adult.id}:${sessionId}:mission-completed`))
+            setMissionReward(Math.max(0, response.xpAwarded - practiceXp));
         }
       }
       setPhase(response.session.status === "active" ? "ready" : response.session.status);

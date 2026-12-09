@@ -13,7 +13,7 @@ describe("authoritative reward rules and centralized IDs", () => {
     expect(practicedTerms("dogma catalogue")).toEqual([]);
   });
   it("includes Phase 10 mission words in the canonical vocabulary on purpose", () => {
-    expect(canonicalVocabulary).toHaveLength(40);
+    expect(canonicalVocabulary).toHaveLength(65);
     expect(practicedTerms("Hey friend, my name is Sam")).toEqual(["hey", "friend", "name"]);
     expect(practicedTerms("A chocolate cone, please. Thank you! Thanks")).toEqual([
       "chocolate",
@@ -31,6 +31,15 @@ describe("authoritative reward rules and centralized IDs", () => {
       "astronaut",
       "see",
     ]);
+  });
+  it("recognises common zoo and farm animals and their plurals", () => {
+    expect(practicedTerms("A monkey, two mice, foxes and fishes")).toEqual([
+      "fish",
+      "monkey",
+      "fox",
+      "mouse",
+    ]);
+    expect(practicedTerms("Sheep and a spaceship")).toEqual(["sheep", "spaceship"]);
   });
   it("scopes every deterministic ID without hashing messages", () => {
     const ids = new PersistenceIds();
