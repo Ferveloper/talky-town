@@ -1,5 +1,6 @@
 import type { MissionCode } from "@talkytown/shared";
 import { animals, learningText, practicedTerms } from "../gamification/vocabulary-rules";
+import { notFirstNamePattern } from "../safety/introduction-words";
 /**
  * Deterministic objective predicates only. Every mission text (prompts, reactions,
  * labels) lives in the shared `missionCatalog`, indexed by the same objective order.
@@ -8,9 +9,34 @@ export type MissionPredicate = (text: string, history: string[]) => boolean;
 const has = (text: string, terms: string[]) =>
   terms.some((term) => ` ${learningText(text)} `.includes(` ${term} `));
 const animalTerms = (text: string) => practicedTerms(text).filter((term) => animals.includes(term));
-const preference = (text: string) => has(text, ["like", "likes", "favorite", "favourite"]);
-// learningText turns "I'm" into "i m". A first name must follow the introduction.
-const introduction = (text: string) => /(^| )(my name is|i m|i am) [a-z]+/.test(learningText(text));
+const preference = (text: string) =>
+  has(text, ["like", "likes", "love", "loves", "favorite", "favourite"]);
+// Meet a New Friend suggests "Animals, games or sports?"; a few common hobbies also count.
+const interests = [
+  ...animals,
+  "animal",
+  "animals",
+  "game",
+  "games",
+  "sport",
+  "sports",
+  "ice cream",
+  "space",
+  "music",
+  "football",
+  "soccer",
+  "book",
+  "books",
+  "reading",
+  "drawing",
+  "dancing",
+  "swimming",
+];
+// learningText turns "I'm" into "i m". A first name, not a state ("I'm fine"), must follow.
+const introductionPattern = new RegExp(
+  `(^| )(my name is [a-z]+|(i m|i am) (?!${notFirstNamePattern})[a-z]+)`,
+);
+const introduction = (text: string) => introductionPattern.test(learningText(text));
 export const missionRules: Record<
   MissionCode,
   readonly [MissionPredicate, MissionPredicate, MissionPredicate]
@@ -18,8 +44,7 @@ export const missionRules: Record<
   "meet-a-new-friend": [
     (text) => has(text, ["hello", "hi", "hey"]),
     (text) => introduction(text),
-    (text) =>
-      preference(text) && has(text, [...animals, "ice cream", "space", "games", "sport", "sports"]),
+    (text) => preference(text) && has(text, interests),
   ],
   "animal-adventure": [
     (text) => animalTerms(text).length > 0,
