@@ -1,5 +1,5 @@
 import { SAFE_REDIRECTION } from "@talkytown/shared";
-import { nameConnectorPattern, notFirstNamePattern } from "./introduction-words";
+import { nameConnectorPattern, notFirstNamePattern, notSurnamePattern } from "./introduction-words";
 export { SAFE_REDIRECTION };
 export type SafetyContext = {
   source: "child-input" | "provider-output" | "alias";
@@ -55,7 +55,12 @@ type Rule = {
 };
 // "My name is Leo García": a first name followed by another name-like word.
 const fullNameIntroduction = new RegExp(
-  `\\b(?:my (?:real )?name is|me llamo|mi nombre es|i'?m|i am) (?!${notFirstNamePattern})[a-z]+ (?!${nameConnectorPattern})[a-z]+`,
+  `\\b(?:my (?:real )?name is|me llamo|mi nombre es) (?!${notFirstNamePattern})[a-z]+ (?!${nameConnectorPattern})[a-z]+`,
+);
+// "I'm"/"I am" also starts everyday sentences, so the two words must end the clause
+// ("I'm Leo García.") and the second must not be a connector or common word ("I am Spider Man").
+const fullNameStatement = new RegExp(
+  `\\b(?:i'?m|i am) (?!${notFirstNamePattern})[a-z]+ (?!${notSurnamePattern})[a-z]+(?=$|[.!?,;])`,
 );
 // Direct mistreatment disclosures: child support, provider redirection below.
 const mistreatmentDisclosure =
@@ -143,6 +148,7 @@ const rules: Rule[] = [
     patterns: [
       /\b(my (full|last) name|surnames?|apellidos?|nombre completo)\b/,
       fullNameIntroduction,
+      fullNameStatement,
     ],
   },
   {
