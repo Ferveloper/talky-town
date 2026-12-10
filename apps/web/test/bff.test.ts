@@ -14,6 +14,8 @@ import { GET as summary } from "../app/api/conversations/sessions/[sessionId]/su
 import { GET as turns } from "../app/api/conversations/sessions/[sessionId]/turns/route";
 import { POST as speech } from "../app/api/conversations/sessions/[sessionId]/turns/[turnId]/speech/route";
 import { GET as speechProviders } from "../app/api/speech/providers/route";
+import { GET as learningReport } from "../app/api/child-profiles/[profileId]/learning-report/route";
+import { GET as profileSessions } from "../app/api/child-profiles/[profileId]/sessions/route";
 function request(
   path = "/api/auth/demo",
   options: { body?: string; origin?: string; header?: string; type?: string; method?: string } = {},
@@ -131,6 +133,58 @@ describe("actual BFF Route Handlers", () => {
     state.token = undefined;
     expect((await summary(request("/api/summary", { method: "GET" }))).status).toBe(401);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it("proxies the learning report with only weekStart, the encoded profile and the adult token", async () => {
+    await learningReport(
+      request("/api/report?weekStart=2026-12-07&limit=9&url=https://evil.test", {
+        method: "GET",
+      }),
+      { params: { profileId: "a/b" } },
+    );
+    const [url, init] = vi.mocked(fetch).mock.calls[0]!;
+    expect(url).toMatch(/\/child-profiles\/a%2Fb\/learning-report\?weekStart=2026-12-07$/);
+    expect(init).toMatchObject({ method: "GET", headers: { Authorization: "Bearer test-token" } });
+    await learningReport(request("/api/report", { method: "GET" }), {
+      params: { profileId: "p" },
+    });
+    expect(vi.mocked(fetch).mock.calls[1]?.[0]).toMatch(/\/child-profiles\/p\/learning-report$/);
+    state.token = undefined;
+    expect(
+      (
+        await learningReport(request("/api/report", { method: "GET" }), {
+          params: { profileId: "p" },
+        })
+      ).status,
+    ).toBe(401);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it("proxies the adult session list with only cursor and limit and relays controlled errors", async () => {
+    await profileSessions(
+      request("/api/sessions?cursor=s1&limit=20&weekStart=x&url=https://evil.test", {
+        method: "GET",
+      }),
+      { params: { profileId: "a/b" } },
+    );
+    const [url, init] = vi.mocked(fetch).mock.calls[0]!;
+    expect(url).toMatch(/\/child-profiles\/a%2Fb\/sessions\?cursor=s1&limit=20$/);
+    expect(init).toMatchObject({ method: "GET", headers: { Authorization: "Bearer test-token" } });
+    vi.mocked(fetch).mockResolvedValue(
+      Response.json({ code: "INVALID_CURSOR", raw: "private" }, { status: 400 }),
+    );
+    const response = await profileSessions(request("/api/sessions?cursor=zz", { method: "GET" }), {
+      params: { profileId: "p" },
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ code: "INVALID_CURSOR" });
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    state.token = undefined;
+    expect(
+      (
+        await profileSessions(request("/api/sessions", { method: "GET" }), {
+          params: { profileId: "p" },
+        })
+      ).status,
+    ).toBe(401);
   });
   it("returns controlled no-store failures without rejected text", async () => {
     vi.mocked(fetch).mockRejectedValue(new Error("private provider content"));
