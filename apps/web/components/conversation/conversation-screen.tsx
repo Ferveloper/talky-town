@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Send, Flag } from "lucide-react";
-import { safetyResponseLocale } from "@talkytown/shared";
+import { findMissionDefinition, safetyResponseLocale } from "@talkytown/shared";
 import { useSpeechInput } from "./use-speech-input";
 import { useSpeechOutput } from "./use-speech-output";
 import { MicrophoneControl } from "./microphone-control";
@@ -14,7 +14,7 @@ import type {
   SessionResponse,
   TurnResponse,
   TurnsResponse,
-  ProgressResponse,
+  SessionSummaryResponse,
 } from "@talkytown/shared";
 import { api, ApiError, errorText } from "@/lib/api";
 import {
@@ -28,7 +28,10 @@ import {
 } from "@/lib/pending";
 import { useOperationScope } from "@/lib/use-operation-scope";
 import { useAdult } from "@/components/layout/app-shell";
-import { AvatarDisplay, FallbackStateCard, LoadingCard, TalkyCard } from "@/components/ui/talky";
+import { AvatarDisplay, FallbackStateCard, LoadingCard } from "@/components/ui/talky";
+import { MissionCelebration } from "@/components/missions/mission-celebration";
+import { MissionHeader } from "@/components/missions/mission-header";
+import { MissionSummary } from "@/components/missions/mission-summary";
 type Phase =
   | "restoring"
   | "ready"
@@ -86,7 +89,7 @@ export function ConversationScreen({
   );
 }
 function ScopedConversation({ profileId, sessionId }: { profileId: string; sessionId: string }) {
-  const { adult, vocabulary, recognitionMode = "local-only", voiceSource = "auto" } = useAdult();
+  const { adult, recognitionMode = "local-only", voiceSource = "auto" } = useAdult();
   const [profile, setProfile] = useState<ChildProfileResponse>();
   const [session, setSession] = useState<SessionResponse>();
   const [turns, setTurns] = useState<TurnResponse[]>([]);
@@ -97,6 +100,8 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
   const [pending, setPending] = useState<Pending | null>(null);
   const [celebration, setCelebration] = useState("");
   const [badgeCelebration, setBadgeCelebration] = useState("");
+  // Completion reward reported by the server for this session (null until completed here).
+  const [missionReward, setMissionReward] = useState<number | null>(null);
   const [storageWarning, setStorageWarning] = useState(false);
   const [endFailed, setEndFailed] = useState(false);
   const inflight = useRef(false);
@@ -131,6 +136,7 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
     setPending(null);
     setCelebration("");
     setBadgeCelebration("");
+    setMissionReward(null);
     setPhase("auth-expired");
     setError(errorText(new ApiError(401, { code: "UNAUTHORIZED" })));
   });
@@ -148,7 +154,6 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
       if (operation) clearPending(operation);
       else discardPending();
       setPending(null);
-      vocabulary.delete(sessionId);
       setPhase(error.status === 401 ? "auth-expired" : "safety-review");
     } else setPhase("retryable-error");
     setError(errorText(error));
@@ -166,7 +171,6 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
       if (!current()) return;
       if (found.childProfileId !== profileId) {
         setPending(null);
-        vocabulary.delete(sessionId);
         throw new ApiError(404, { code: "RESOURCE_NOT_FOUND" });
       }
       setSession(found);
@@ -290,20 +294,27 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
       );
       setSession(response.session);
       if (!response.safety.flagged) {
-        vocabulary.set(sessionId, [
-          ...new Set([...(vocabulary.get(sessionId) || []), ...response.practicedVocabulary]),
-        ]);
+        const finishesMission =
+          response.session.mode === "guided-mission" && response.session.status === "completed";
+        // Server-authoritative split: the turn's own practice XP vs. the mission reward.
+        const practiceXp = response.childTurn?.xpAwarded ?? 0;
+        // The turn that completes a mission announces only its practice XP here; the reward
+        // has its own celebration, matching the summary's Práctica / Extra de misión.
+        const messageXp = finishesMission ? practiceXp : response.xpAwarded;
         if (
-          response.xpAwarded > 0 &&
+          messageXp > 0 &&
           celebrateOnce(`${adult.id}:${sessionId}:message:${operation.payload.requestId}`)
         )
-          setCelebration(`¡Buen trabajo! +${response.xpAwarded} XP`);
+          setCelebration(`¡Buen trabajo! +${messageXp} XP`);
         const newBadges = response.awardedBadges.filter((code) =>
           celebrateOnce(`${adult.id}:${profileId}:badge:${code}`),
         );
         if (newBadges.length) setBadgeCelebration("¡Nueva insignia!");
-        if (response.session.status === "completed")
+        if (response.session.status === "completed") {
           celebrateOnce(`${adult.id}:${sessionId}:completed`);
+          if (finishesMission && celebrateOnce(`${adult.id}:${sessionId}:mission-completed`))
+            setMissionReward(Math.max(0, response.xpAwarded - practiceXp));
+        }
       }
       setPhase(response.session.status === "active" ? "ready" : response.session.status);
     } catch (error) {
@@ -342,6 +353,10 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
     }
   }
   const blocked = !["ready"].includes(phase) || Boolean(pending);
+  const mission =
+    session?.mode === "guided-mission" && session.missionCode
+      ? findMissionDefinition(session.missionCode)
+      : undefined;
   return (
     <div className="conversation-page">
       <div className="conversation-heading">
@@ -354,210 +369,227 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
       {phase === "restoring" ? (
         <LoadingCard />
       ) : (
-        <div className="conversation-layout">
-          <aside>
-            <AvatarDisplay
-              code={profile?.avatarCode || null}
-              state={
-                input.phase === "listening"
-                  ? "listening"
-                  : output.phase === "speaking"
-                    ? "speaking"
-                    : phase === "sending"
-                      ? "thinking"
-                      : celebration || badgeCelebration
-                        ? "celebrating"
-                        : "encouraging"
-              }
-            />
-            <p>Usa palabras inventadas y temas divertidos. No compartas datos personales.</p>
-            {session?.mode === "guided-mission" && (
-              <>
-                <label htmlFor="mission-progress">Progreso de la misión</label>
-                <progress id="mission-progress" value={session.missionProgress} max={100} />
-                <strong>{session.missionProgress}%</strong>
-              </>
-            )}
-          </aside>
-          <section className="conversation-panel" aria-label="Conversación">
-            <div
-              ref={transcript}
-              className="transcript"
-              role="log"
-              aria-label="Mensajes aceptados"
-              aria-live="polite"
-              aria-relevant="additions"
-              onScroll={() => {
-                const node = transcript.current;
-                if (node)
-                  nearBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 100;
-              }}
-            >
-              {turns.map((turn) => (
-                <ConversationBubble key={turn.id} turn={turn}>
-                  {turn.role === "avatar" && (
-                    <SpeechOutputControls
-                      turn={turn}
-                      output={output}
-                      disabled={input.busy || !["ready", "completed", "abandoned"].includes(phase)}
-                    />
-                  )}
-                </ConversationBubble>
-              ))}
-              {phase === "sending" && (
-                <p className="thinking" role="status">
-                  Tu acompañante está pensando…
-                </p>
-              )}
-            </div>
-            {celebration && (
-              <p className="celebration" role="status">
-                {celebration}
-              </p>
-            )}
-            {badgeCelebration && (
-              <p className="celebration" role="status">
-                {badgeCelebration}
-              </p>
-            )}
-            {error && (
-              <FallbackStateCard
-                text={error}
-                retry={
-                  phase === "retryable-error" && !pending && !endFailed
-                    ? () => void restore()
-                    : undefined
+        <>
+          {session?.mode === "guided-mission" &&
+            (mission ? (
+              <MissionHeader
+                title={mission.title}
+                icon={mission.icon}
+                objectives={mission.objectives}
+                progress={session.missionProgress}
+              />
+            ) : (
+              <progress
+                aria-label="Progreso de la misión"
+                value={session.missionProgress}
+                max={100}
+              />
+            ))}
+          <div className="conversation-layout">
+            <aside>
+              <AvatarDisplay
+                code={profile?.avatarCode || null}
+                state={
+                  input.phase === "listening"
+                    ? "listening"
+                    : output.phase === "speaking"
+                      ? "speaking"
+                      : phase === "sending"
+                        ? "thinking"
+                        : celebration || badgeCelebration || missionReward !== null
+                          ? "celebrating"
+                          : "encouraging"
                 }
               />
-            )}
-            {pending?.kind === "message" && phase !== "sending" && (
-              <div className="pending-notice">
-                <p>
-                  Hay un mensaje pendiente. Reintentar conserva el mismo texto y evita recompensas
-                  duplicadas.
-                </p>
-                <button
-                  className="talky-button secondary"
-                  disabled={inflight.current}
-                  onClick={() => void send(pending)}
-                >
-                  Reintentar mensaje
-                </button>
-              </div>
-            )}
-            {storageWarning && (
-              <p role="status">
-                El intento solo está disponible en esta pestaña abierta. El almacenamiento del
-                navegador no está disponible.
-              </p>
-            )}
-            {phase === "expired" && (
-              <button className="talky-button secondary" onClick={() => void restore()}>
-                Recuperar historial
-              </button>
-            )}
-            {["completed", "abandoned"].includes(phase) ? (
-              <div className="terminal">
-                <p>{phase === "completed" ? "¡Has terminado!" : "Conversación terminada"}</p>
-                <Link
-                  className="talky-button"
-                  href={`/child/${profileId}/sessions/${sessionId}/summary`}
-                >
-                  Ver resumen
-                </Link>
-              </div>
-            ) : (
-              <form
-                className="composer"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void send();
+              <p>Usa palabras inventadas y temas divertidos. No compartas datos personales.</p>
+            </aside>
+            <section className="conversation-panel" aria-label="Conversación">
+              <div
+                ref={transcript}
+                className="transcript"
+                role="log"
+                aria-label="Mensajes aceptados"
+                aria-live="polite"
+                aria-relevant="additions"
+                onScroll={() => {
+                  const node = transcript.current;
+                  if (node)
+                    nearBottom.current =
+                      node.scrollHeight - node.scrollTop - node.clientHeight < 100;
                 }}
               >
-                <label htmlFor="message">Tu mensaje en inglés</label>
-                <div className="composer-row">
-                  <textarea
-                    ref={composer}
-                    id="message"
-                    lang={inputMode === "voice" ? input.language : "en"}
-                    value={text}
-                    maxLength={500}
-                    disabled={blocked || input.busy}
-                    placeholder="Escribe aquí…"
-                    rows={2}
-                    onChange={(event) => setText(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key === "Enter" &&
-                        !event.shiftKey &&
-                        !event.nativeEvent.isComposing
-                      ) {
-                        event.preventDefault();
-                        if (!blocked) void send();
-                      }
-                    }}
-                  />
-                  <button
-                    className="talky-button"
-                    type="submit"
-                    disabled={blocked || input.busy || !text.trim() || text.trim().length > 500}
-                    aria-label={
-                      inputMode === "voice" ? "Confirmar y enviar transcripción" : "Enviar mensaje"
-                    }
-                  >
-                    <Send aria-hidden />
-                    <span>{inputMode === "voice" ? "Confirmar y enviar" : "Enviar"}</span>
-                  </button>
-                </div>
-                <div className="row between">
-                  <small>{text.length}/500</small>
-                  {text && (
-                    <button
-                      type="button"
-                      className="text-button"
-                      disabled={blocked}
-                      onClick={discardDraft}
-                    >
-                      Descartar borrador
-                    </button>
-                  )}
-                </div>
-                {inputMode === "voice" && (
-                  <p role="status">
-                    Revisa y edita la transcripción antes de confirmar. No se envía automáticamente.
+                {turns.map((turn) => (
+                  <ConversationBubble key={turn.id} turn={turn}>
+                    {turn.role === "avatar" && (
+                      <SpeechOutputControls
+                        turn={turn}
+                        output={output}
+                        disabled={
+                          input.busy || !["ready", "completed", "abandoned"].includes(phase)
+                        }
+                      />
+                    )}
+                  </ConversationBubble>
+                ))}
+                {phase === "sending" && (
+                  <p className="thinking" role="status">
+                    Tu acompañante está pensando…
                   </p>
                 )}
-                {text.length > 500 && (
-                  <p role="alert">Acorta la transcripción a 500 caracteres para enviarla.</p>
-                )}
-                {text && <small>Envía o descarta el borrador antes de usar el micrófono.</small>}
-                <MicrophoneControl
-                  input={input}
-                  disabled={blocked || Boolean(text)}
-                  discard={discardDraft}
+              </div>
+              {missionReward !== null && <MissionCelebration xp={missionReward} />}
+              {celebration && (
+                <p className="celebration" role="status">
+                  {celebration}
+                </p>
+              )}
+              {badgeCelebration && (
+                <p className="celebration" role="status">
+                  {badgeCelebration}
+                </p>
+              )}
+              {error && (
+                <FallbackStateCard
+                  text={error}
+                  retry={
+                    phase === "retryable-error" && !pending && !endFailed
+                      ? () => void restore()
+                      : undefined
+                  }
                 />
-                <small>
-                  Si la voz no está disponible, sigue escribiendo. Un adulto puede revisar el
-                  procesamiento en <Link href="/adult">la zona de adultos</Link>.
-                </small>
-              </form>
-            )}
-            {session?.status === "active" && phase !== "auth-expired" && (
-              <button
-                className="end-button"
-                onClick={() => void end()}
-                disabled={inflight.current || Boolean(pending && pending.kind !== "expired")}
-              >
-                <Flag size={18} aria-hidden />
-                {endFailed
-                  ? "Reintentar terminar"
-                  : phase === "ending"
-                    ? "Terminando…"
-                    : "Terminar conversación"}
-              </button>
-            )}
-          </section>
-        </div>
+              )}
+              {pending?.kind === "message" && phase !== "sending" && (
+                <div className="pending-notice">
+                  <p>
+                    Hay un mensaje pendiente. Reintentar conserva el mismo texto y evita recompensas
+                    duplicadas.
+                  </p>
+                  <button
+                    className="talky-button secondary"
+                    disabled={inflight.current}
+                    onClick={() => void send(pending)}
+                  >
+                    Reintentar mensaje
+                  </button>
+                </div>
+              )}
+              {storageWarning && (
+                <p role="status">
+                  El intento solo está disponible en esta pestaña abierta. El almacenamiento del
+                  navegador no está disponible.
+                </p>
+              )}
+              {phase === "expired" && (
+                <button className="talky-button secondary" onClick={() => void restore()}>
+                  Recuperar historial
+                </button>
+              )}
+              {["completed", "abandoned"].includes(phase) ? (
+                <div className="terminal">
+                  <p>{phase === "completed" ? "¡Has terminado!" : "Conversación terminada"}</p>
+                  <Link
+                    className="talky-button"
+                    href={`/child/${profileId}/sessions/${sessionId}/summary`}
+                  >
+                    Ver resumen
+                  </Link>
+                </div>
+              ) : (
+                <form
+                  className="composer"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void send();
+                  }}
+                >
+                  <label htmlFor="message">Tu mensaje en inglés</label>
+                  <div className="composer-row">
+                    <textarea
+                      ref={composer}
+                      id="message"
+                      lang={inputMode === "voice" ? input.language : "en"}
+                      value={text}
+                      maxLength={500}
+                      disabled={blocked || input.busy}
+                      placeholder="Escribe aquí…"
+                      rows={2}
+                      onChange={(event) => setText(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (
+                          event.key === "Enter" &&
+                          !event.shiftKey &&
+                          !event.nativeEvent.isComposing
+                        ) {
+                          event.preventDefault();
+                          if (!blocked) void send();
+                        }
+                      }}
+                    />
+                    <button
+                      className="talky-button"
+                      type="submit"
+                      disabled={blocked || input.busy || !text.trim() || text.trim().length > 500}
+                      aria-label={
+                        inputMode === "voice"
+                          ? "Confirmar y enviar transcripción"
+                          : "Enviar mensaje"
+                      }
+                    >
+                      <Send aria-hidden />
+                      <span>{inputMode === "voice" ? "Confirmar y enviar" : "Enviar"}</span>
+                    </button>
+                  </div>
+                  <div className="row between">
+                    <small>{text.length}/500</small>
+                    {text && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        disabled={blocked}
+                        onClick={discardDraft}
+                      >
+                        Descartar borrador
+                      </button>
+                    )}
+                  </div>
+                  {inputMode === "voice" && (
+                    <p role="status">
+                      Revisa y edita la transcripción antes de confirmar. No se envía
+                      automáticamente.
+                    </p>
+                  )}
+                  {text.length > 500 && (
+                    <p role="alert">Acorta la transcripción a 500 caracteres para enviarla.</p>
+                  )}
+                  {text && <small>Envía o descarta el borrador antes de usar el micrófono.</small>}
+                  <MicrophoneControl
+                    input={input}
+                    disabled={blocked || Boolean(text)}
+                    discard={discardDraft}
+                  />
+                  <small>
+                    Si la voz no está disponible, sigue escribiendo. Un adulto puede revisar el
+                    procesamiento en <Link href="/adult">la zona de adultos</Link>.
+                  </small>
+                </form>
+              )}
+              {session?.status === "active" && phase !== "auth-expired" && (
+                <button
+                  className="end-button"
+                  onClick={() => void end()}
+                  disabled={inflight.current || Boolean(pending && pending.kind !== "expired")}
+                >
+                  <Flag size={18} aria-hidden />
+                  {endFailed
+                    ? "Reintentar terminar"
+                    : phase === "ending"
+                      ? "Terminando…"
+                      : "Terminar conversación"}
+                </button>
+              )}
+            </section>
+          </div>
+        </>
       )}
     </div>
   );
@@ -569,21 +601,22 @@ export function SessionSummaryScreen({
   profileId: string;
   sessionId: string;
 }) {
-  const { vocabulary } = useAdult();
-  const [data, setData] = useState<{ session: SessionResponse; progress: ProgressResponse }>();
+  const [data, setData] = useState<{
+    summary: SessionSummaryResponse;
+    profile: ChildProfileResponse;
+  }>();
   const [error, setError] = useState("");
   function load() {
     setError("");
     void Promise.all([
-      api<SessionResponse>(`/conversations/sessions/${sessionId}`),
-      api<ProgressResponse>(`/child-profiles/${profileId}/progress`),
+      api<SessionSummaryResponse>(`/conversations/sessions/${sessionId}/summary`),
+      api<ChildProfileResponse>(`/child-profiles/${profileId}`),
     ])
-      .then(([session, progress]) => {
-        if (session.childProfileId !== profileId) {
-          vocabulary.delete(sessionId);
+      .then(([summary, profile]) => {
+        if (summary.session.childProfileId !== profileId) {
           throw new ApiError(404, { code: "RESOURCE_NOT_FOUND" });
         }
-        setData({ session, progress });
+        setData({ summary, profile });
       })
       .catch((e) => {
         setData(undefined);
@@ -593,64 +626,14 @@ export function SessionSummaryScreen({
   useEffect(load, [profileId, sessionId]);
   if (error) return <FallbackStateCard text={error} retry={load} />;
   if (!data) return <LoadingCard />;
-  const words = vocabulary.get(sessionId);
   return (
-    <div className="narrow summary">
-      <span className="summary-star" aria-hidden>
-        ⭐
-      </span>
-      <h1>
-        {data.session.status === "completed"
-          ? "¡Buen trabajo, explorador!"
-          : data.session.status === "active"
-            ? "Tu práctica sigue abierta"
-            : "Hasta la próxima aventura"}
-      </h1>
-      <p>Resumen guardado por TalkyTown</p>
-      <TalkyCard>
-        <h2>Esta conversación</h2>
-        <p className="big-xp">{data.session.xpEarned} XP</p>
-        <p>Progreso de misión: {data.session.missionProgress}%</p>
-        <p>
-          {data.session.status === "completed"
-            ? "Completada"
-            : data.session.status === "active"
-              ? "Activa"
-              : "Terminada sin completar"}
-        </p>
-        <p className="total-xp">
-          Progreso total: {data.progress.xpTotal} XP · Nivel {data.progress.gamificationLevel}
-        </p>
-      </TalkyCard>
-      {words?.length ? (
-        <TalkyCard>
-          <h2>Palabras practicadas en esta visita</h2>
-          <div className="word-list">
-            {words.map((word) => (
-              <span lang="en" key={word}>
-                {word}
-              </span>
-            ))}
-          </div>
-        </TalkyCard>
-      ) : (
-        <p>Consulta tu colección para ver el vocabulario guardado del perfil.</p>
-      )}
-      <div className="action-row">
-        <Link href={`/child/${profileId}/rewards`} className="talky-button">
-          Ver mi progreso
-        </Link>
-        <Link
-          href={
-            data.session.status === "active"
-              ? `/child/${profileId}/sessions/${sessionId}`
-              : `/child/${profileId}`
-          }
-          className="talky-button secondary"
-        >
-          {data.session.status === "active" ? "Continuar conversación" : "Volver a mi rincón"}
-        </Link>
-      </div>
-    </div>
+    <MissionSummary
+      summary={data.summary}
+      alias={data.profile.alias}
+      avatarCode={data.profile.avatarCode}
+      profileId={profileId}
+      totalXp={data.profile.xpTotal}
+      level={data.profile.gamificationLevel}
+    />
   );
 }

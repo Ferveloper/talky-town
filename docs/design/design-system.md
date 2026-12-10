@@ -29,3 +29,15 @@ See [Phase 7 API contract](../api/phase7-gamification-contracts.md).
 ## Phase 9 speech controls
 
 Retain the cream/sky/green palette, rounded cards and at least 48px interaction targets. Microphone activation, Stop/Discard, transcript confirmation and manual Listen/Replay/Stop have visible labels. Listening uses an amber ring/timer; speaking uses a subtle avatar motion only after actual playback starts. Reduced motion replaces animation with a static ring. Controls wrap on 360px screens. The taller voice composer follows normal page flow on mobile so it cannot cover the avatar reply or playback controls. Missing speech uses calm readable guidance and keeps typing available. English/Spanish language labels are explicit; no sensitive response autoplays.
+
+## Phase 10 mission components
+
+Components live in `apps/web/components/missions/` and reuse the cream/sky/yellow/green palette, rounded cards and at least 48px targets.
+
+- `MissionSelectorCard`: emoji icon, XP chip («+N XP»), English title and description, age chip, difficulty as one to three stars (`role="img"`, label «Dificultad: N de 3», on/off stars differ by fill and colour) and a green «Completada» mark. The `featured` variant (blue border, max 520px) is the home recommendation.
+- `RecommendedMission`: «Tu próxima misión» card plus «Ir a una misión →» link, with all-done and no-missions states.
+- `MissionHeader`: title, percentage, `<progress>` with its own `aria-label` («Progreso de la misión»), current objective with an English hint in `<q lang="en">`, and a pill checklist with `aria-current="step"` and screen-reader text «(cumplido)» / «(pendiente)». State is never conveyed by colour alone: done items carry a check icon.
+- `MissionCelebration`: yellow `role="status"` banner «¡Misión completada! +N XP» with the existing `pop` animation, suppressed by reduced-motion CSS; shown once per session.
+- `MissionSummary`: XP card with «Práctica» and «Extra de misión» breakdown, objective list, new-badge cards, practiced-word chips, «Recuerda» tip and three actions («Otra misión», «Volver al inicio», «Ver mi progreso»).
+
+English content carries `lang="en"`; Spanish guidance is plain text. Keep rewards secondary to learning: the celebration is brief and the summary never shows free turn text. See [ADR 0017](../architecture/adr/0017-guided-mission-catalogue.md).

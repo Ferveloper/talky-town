@@ -1,4 +1,5 @@
 import type { AiProviderType, PracticeMode } from "./index";
+import type { MissionCode, MissionObjectiveView } from "./missions";
 export type SessionStatus = "active" | "completed" | "abandoned";
 export type TurnRole = "child" | "avatar" | "system";
 export type InputMode = "text" | "voice";
@@ -45,3 +46,30 @@ export type MessageResponse = {
   session: SessionResponse;
 };
 export type TurnsResponse = { items: TurnResponse[]; nextCursor: string | null };
+/** Mission objective as reconstructed from persisted progress. */
+export type MissionObjectiveProgress = MissionObjectiveView & { met: boolean };
+/**
+ * Final session summary rebuilt from persisted data (XP ledger, accepted child turns,
+ * badge awards and mission progress). It never contains free turn text.
+ */
+export type SessionSummaryResponse = {
+  session: SessionResponse;
+  practiceXp: number;
+  completionRewardXp: number;
+  practicedWords: string[];
+  badgesEarned: {
+    code: string;
+    title: string;
+    description: string;
+    icon: string;
+    awardedAt: string;
+  }[];
+  mission: null | {
+    code: MissionCode;
+    title: string;
+    icon: string;
+    completed: boolean;
+    tip: string;
+    objectives: MissionObjectiveProgress[];
+  };
+};

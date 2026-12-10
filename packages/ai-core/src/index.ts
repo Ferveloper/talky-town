@@ -1,4 +1,10 @@
-import type { AgeBand, LearningLevel, PracticeMode, TurnRole } from "@talkytown/shared";
+import type {
+  AgeBand,
+  LearningLevel,
+  MissionCode,
+  PracticeMode,
+  TurnRole,
+} from "@talkytown/shared";
 import type { AiConversationResponse } from "./ai-response.schema";
 export * from "./ai-response.schema";
 export * from "./ai-response.parser";
@@ -14,6 +20,8 @@ export type ConversationRequest = {
   message: string;
   missionPrompt?: string;
   missionObjective?: string;
+  /** Trusted catalogue data. `reaction` is set only when the server advanced progress. */
+  missionContext?: { code: MissionCode; scenario: string; reaction?: string };
   avatar?: { name: string; personality: string };
   previousTurns?: ConversationMessage[];
 };
@@ -52,6 +60,18 @@ export class MockAiProvider implements AiProvider {
           explanation: input.ageBand === "5-7" ? 'Say "I like".' : 'Use "like" with "I".',
         }
       : { needed: false as const };
+    if (input.missionContext && input.missionPrompt) {
+      // Guided missions: catalogue reaction (only when the server advanced progress)
+      // followed by the next server prompt, or the completion closing at the end.
+      const reaction = input.missionContext.reaction;
+      return {
+        reply: `${reaction ?? "Let's try again!"} ${input.missionPrompt}`,
+        correction,
+        newVocabulary: [],
+        avatarEmotion: needed ? "thinking" : reaction ? "happy" : "encouraging",
+        safety: { flagged: false },
+      };
+    }
     const prompt =
       input.missionPrompt ??
       (input.learningLevel === "hero" ? "Why do you like that topic?" : "What animal do you like?");

@@ -1,55 +1,69 @@
+import type { MissionCode } from "@talkytown/shared";
 import { animals, learningText, practicedTerms } from "../gamification/vocabulary-rules";
-type MissionRule = {
-  prompts: readonly [string, string, string];
-  accepts: readonly [
-    (text: string, history: string[]) => boolean,
-    (text: string, history: string[]) => boolean,
-    (text: string, history: string[]) => boolean,
-  ];
-};
+import { notFirstNamePattern } from "../safety/introduction-words";
+/**
+ * Deterministic objective predicates only. Every mission text (prompts, reactions,
+ * labels) lives in the shared `missionCatalog`, indexed by the same objective order.
+ */
+export type MissionPredicate = (text: string, history: string[]) => boolean;
 const has = (text: string, terms: string[]) =>
   terms.some((term) => ` ${learningText(text)} `.includes(` ${term} `));
 const animalTerms = (text: string) => practicedTerms(text).filter((term) => animals.includes(term));
-const preference = (text: string) => has(text, ["like", "likes", "favorite", "favourite"]);
-export const missionRules: Record<string, MissionRule> = {
-  "meet-a-new-friend": {
-    prompts: ["Say hello!", "What do you like?", "Say goodbye!"],
-    accepts: [
-      (text) => has(text, ["hello", "hi", "hey"]),
-      (text) =>
-        preference(text) &&
-        has(text, [...animals, "ice cream", "space", "games", "sport", "sports"]),
-      (text) => has(text, ["bye", "goodbye", "see you"]),
-    ],
-  },
-  "animal-adventure": {
-    prompts: ["Name an animal.", "What animal do you like?", "Name a different animal."],
-    accepts: [
-      (text) => animalTerms(text).length > 0,
-      (text) => preference(text) && animalTerms(text).length > 0,
-      (text, history) => {
-        const first = history.map(animalTerms).find((terms) => terms.length > 0)?.[0];
-        return Boolean(first && animalTerms(text).some((term) => term !== first));
-      },
-    ],
-  },
-  "ice-cream-shop": {
-    prompts: ["Ask for an ice cream.", "Choose an ice cream flavor.", "Say thank you!"],
-    accepts: [
-      (text) => has(text, ["ice cream"]) && has(text, ["want", "can i have"]),
-      (text) => has(text, ["vanilla", "chocolate", "strawberry"]),
-      (text) => has(text, ["thank you", "thanks"]),
-    ],
-  },
-  "space-explorer": {
-    prompts: ["Name a space object.", "Describe its color.", "What can we do in space?"],
-    accepts: [
-      (text) => has(text, ["star", "moon", "planet", "rocket"]),
-      (text) =>
-        has(text, ["star", "moon", "planet", "rocket"]) &&
-        has(text, ["red", "blue", "green", "yellow", "white", "black"]),
-      (text) => has(text, ["fly", "go", "see", "explore"]),
-    ],
-  },
+const preference = (text: string) =>
+  has(text, ["like", "likes", "love", "loves", "favorite", "favourite"]);
+// Meet a New Friend suggests "Animals, games or sports?"; a few common hobbies also count.
+const interests = [
+  ...animals,
+  "animal",
+  "animals",
+  "game",
+  "games",
+  "sport",
+  "sports",
+  "ice cream",
+  "space",
+  "music",
+  "football",
+  "soccer",
+  "book",
+  "books",
+  "reading",
+  "drawing",
+  "dancing",
+  "swimming",
+];
+// learningText turns "I'm" into "i m". A first name, not a state ("I'm fine"), must follow.
+const introductionPattern = new RegExp(
+  `(^| )(my name is [a-z]+|(i m|i am) (?!${notFirstNamePattern})[a-z]+)`,
+);
+const introduction = (text: string) => introductionPattern.test(learningText(text));
+export const missionRules: Record<
+  MissionCode,
+  readonly [MissionPredicate, MissionPredicate, MissionPredicate]
+> = {
+  "meet-a-new-friend": [
+    (text) => has(text, ["hello", "hi", "hey"]),
+    (text) => introduction(text),
+    (text) => preference(text) && has(text, interests),
+  ],
+  "animal-adventure": [
+    (text) => animalTerms(text).length > 0,
+    (text) => preference(text) && animalTerms(text).length > 0,
+    (text, history) => {
+      const first = history.map(animalTerms).find((terms) => terms.length > 0)?.[0];
+      return Boolean(first && animalTerms(text).some((term) => term !== first));
+    },
+  ],
+  "ice-cream-shop": [
+    (text) =>
+      has(text, ["ice cream", "cone"]) &&
+      has(text, ["want", "can i have", "would like", "i d like", "please"]),
+    (text) => has(text, ["vanilla", "chocolate", "strawberry"]),
+    (text) => has(text, ["thank you", "thanks"]),
+  ],
+  "space-explorer": [
+    (text) => has(text, ["star", "moon"]),
+    (text) => has(text, ["red"]),
+    (text) => has(text, ["rocket", "spaceship", "space ship", "spacecraft", "shuttle", "fly"]),
+  ],
 };
-export const missionProgressSteps = [0, 33, 67, 100] as const;

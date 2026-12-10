@@ -12,8 +12,10 @@ Provider safety metadata cannot replace application enforcement.
 
 Screening distinguishes child input, provider output and profile aliases. A child may
 ask Luna "What is your name?" or "¿Cómo te llamas?". The avatar may introduce itself
-with its trusted catalogue name. This does not permit asking for the child's real
-name or repeating child identity/contact/location/school data. The fictional-name
+with its trusted catalogue name. Since Phase 10 a child may also say their own first
+name ([ADR 0018](architecture/adr/0018-child-may-say-first-name.md)). This does not
+permit asking for the child's real name or repeating child identity/contact/location/
+school data. The fictional-name
 exception covers only a catalogue introduction, not the rest of a response.
 
 Detection normalizes Unicode, accents, case, format characters, apostrophes and
@@ -191,6 +193,8 @@ Remaining limitations:
   False positives remain possible despite reviewed educational regression fixtures.
 - Arbitrary real names cannot reliably be distinguished from harmless aliases. Creation
   and read guards reject detectable identifiers, not every possible identifying name.
+  Since Phase 10 child input may contain a first name, so "My name is Leo" is stored and,
+  with a cloud provider, sent to it (ADR 0018).
 - Age-adapted prompts and strict JSON do not guarantee teaching/correction quality.
   Preserve Phase 5's documented real-model correction limitations.
 - No external moderation, emergency escalation, human monitoring, retention job or
@@ -199,7 +203,8 @@ Remaining limitations:
 - Application guarantees do not control upstream provider retention/logging or external
   reverse-proxy infrastructure. Configure those separately before production use.
 
-See [ADR 0011](architecture/adr/0011-contextual-safety-policy.md) and the
+See [ADR 0011](architecture/adr/0011-contextual-safety-policy.md),
+[ADR 0018](architecture/adr/0018-child-may-say-first-name.md) and the
 [Phase 6 acceptance checklist](development/phase6-child-safety-checklist.md).
 
 ## Phase 9 voice privacy and limitations
@@ -211,3 +216,30 @@ Local-only recognition is default and requires verified on-device availability p
 Confirmed voice input passes the existing server child safety pipeline. Only safe returned avatar content can be synthesized. Blocked voice operations have no learning XP, badges, mission progress or vocabulary. Spanish deterministic support keeps its exact wording/locale and never uses an unrelated English voice or autoplay. No voice cloning, provider-internal speech, frontend-only moderation, LLM-provider switch or pronunciation scoring. Recognition may normalize errors or miss disclosures; speech output may mispronounce safe text. This remains a controlled educational demo, not a certified child-audio processing system.
 
 Level 2 server voices (ADR 0016) speak only avatar turns read from PostgreSQL after ownership checks and the response-boundary review; clients cannot submit text, voice names or reference audio, so cloning is unreachable. Unsafe historical content returns `SAFETY_REVIEW_REQUIRED` and is never synthesized. Kokoro and Pocket TTS process text on the TalkyTown host. Microsoft Edge online voices send reply text to Microsoft through an unofficial service and require an explicit, ephemeral adult choice; they are never an automatic fallback. Reviewed safety responses (`isReviewedSafetyResponse` in `packages/shared`: redirections, relationship, distress, self-harm and bullying templates) are never sent to a cloud voice, because they can reveal a child's disclosure by context: the web client drops Edge for them and uses Kokoro, then Pocket, then a local browser voice, then text, and the API rejects Edge for them with `422 SPEECH_CLOUD_NOT_ALLOWED`. The Edge choice itself is trusted from the adult's client and not recorded server-side (accepted limitation, ADR 0016). TalkyTown stores no synthesized audio; the sidecar logs no request bodies.
+
+## Phase 10 first names in guided missions
+
+Decision record: [ADR 0018](architecture/adr/0018-child-may-say-first-name.md).
+
+Meet a New Friend asks the child to introduce themselves ("I'm Sam", "My name is Sam").
+Product decision of 2026-12-05: a child may say a **first name** freely, so "my name is",
+"my real name is", "me llamo" and "mi nombre es" no longer flag a first name in child
+input. Child input still blocks full names, last names and surnames ("my full name", "my
+last name", "surname", "apellido(s)", "nombre completo"), an introduction followed by two
+name-like words ("My name is Leo García", "I'm Leo García"), school, address, birthday,
+contact and the other identity rules above. Reviewed word lists
+(`apps/api/src/safety/introduction-words.ts`) keep states, intensifiers, numbers, gerunds
+and connectors out of the full-name rule, so "I'm fine", "I am really happy" and "My name is
+Leo and I like cats" pass.
+
+Provider output still cannot ask for the child's name, full name or surname (EN/ES).
+Provider output and aliases still cannot introduce a person ("my name is", "me llamo",
+"mi nombre es"); the trusted avatar self-introduction exception lets only the session
+avatar's own name through. Mission prompts invite the child to introduce themselves
+without asking "What is your name?". Every catalogue opening, prompt and reaction is tested
+against provider-output review for both avatars. Arbitrary names remain indistinguishable
+from harmless words.
+
+Privacy consequence: an accepted first name is stored in the session turns and reaches the
+configured cloud provider like any other accepted message. The mission summary returns no
+turn text.

@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useState, useRef, useEffect } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BookOpen, LogOut, ShieldCheck, Users } from "lucide-react";
@@ -9,7 +9,6 @@ import { clearBrowserSession, sweepPending } from "@/lib/pending";
 import type { RecognitionMode, VoiceSource } from "@/lib/speech/contracts";
 type AppState = {
   adult: AdultIdentity;
-  vocabulary: Map<string, string[]>;
   recognitionMode: RecognitionMode;
   setRecognitionMode: (mode: RecognitionMode) => void;
   voiceSource: VoiceSource;
@@ -23,7 +22,6 @@ export function useAdult() {
 }
 export function AppShell({ adult, children }: { adult: AdultIdentity; children: React.ReactNode }) {
   const router = useRouter();
-  const vocabulary = useRef(new Map<string, string[]>()).current;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [speechChoice, setSpeechChoice] = useState<{ owner: string; mode: RecognitionMode }>();
@@ -39,13 +37,11 @@ export function AppShell({ adult, children }: { adult: AdultIdentity; children: 
     } catch {
       /* Storage unavailable. */
     }
-    vocabulary.clear();
     setSpeechChoice(undefined);
     setVoiceChoice(undefined);
-  }, [adult.id, vocabulary]);
+  }, [adult.id]);
   useEffect(() => {
     const clear = () => {
-      vocabulary.clear();
       setSpeechChoice(undefined);
       setVoiceChoice(undefined);
     };
@@ -55,11 +51,10 @@ export function AppShell({ adult, children }: { adult: AdultIdentity; children: 
       window.removeEventListener("talkytown:auth-expired", clear);
       window.removeEventListener("talkytown:session-cleared", clear);
     };
-  }, [vocabulary]);
+  }, []);
   async function logout() {
     setBusy(true);
     clearBrowserSession();
-    vocabulary.clear();
     try {
       await api("/auth/logout", "POST");
       router.replace("/login");
@@ -73,7 +68,6 @@ export function AppShell({ adult, children }: { adult: AdultIdentity; children: 
     <Context.Provider
       value={{
         adult,
-        vocabulary,
         recognitionMode,
         setRecognitionMode,
         voiceSource,

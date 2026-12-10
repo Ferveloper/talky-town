@@ -55,6 +55,16 @@ test("real demo → fresh profile → Animal Adventure → 45 XP → summary/pro
   await page.getByRole("link", { name: "Ver resumen" }).click();
   await expect(page.locator(".big-xp")).toHaveText("45 XP");
   await expect(page.locator(".total-xp")).toContainText("45 XP");
+  await expect(page.locator(".word-list > span")).toHaveText(["dog", "cat"]);
+  await expect(page.locator(".objective-list li.done")).toHaveCount(3);
+  await expect(page.locator(".new-badge-card h2")).toHaveCount(4);
+  expect((await page.locator(".new-badge-card h2").allTextContents()).sort()).toEqual([
+    "Animal Explorer",
+    "First Talk",
+    "Kind Corrector",
+    "Mission Complete",
+  ]);
+  await expect(page.locator(".mission-tip")).toContainText("Recuerda:");
   const progress = await page.evaluate(async (profileId) => {
     const response = await fetch(`/api/child-profiles/${profileId}/progress`);
     return response.json();

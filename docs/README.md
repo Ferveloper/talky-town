@@ -44,3 +44,15 @@ Phase 7: [gamification contracts](api/phase7-gamification-contracts.md),
 [design system and Phase 8 handoff](design/design-system.md).
 
 [Phase 7 full implementation and acceptance report](development/phase7-implementation-report.md).
+
+Phase 9: [voice walkthrough](setup/phase9-voice-walkthrough.md),
+[essential browser voice ADR](architecture/adr/0015-essential-browser-voice.md),
+[server avatar voices ADR](architecture/adr/0016-server-avatar-voices.md),
+[implementation report](development/phase9-implementation-report.md).
+
+Phase 10: [mission contracts](api/phase10-mission-contracts.md),
+[mission catalogue ADR](architecture/adr/0017-guided-mission-catalogue.md),
+[first-name policy ADR](architecture/adr/0018-child-may-say-first-name.md),
+[safety policy](safety.md#phase-10-first-names-in-guided-missions),
+[UX flow](ux-flow.md),
+[implementation report](development/phase10-implementation-report.md).

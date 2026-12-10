@@ -7,6 +7,7 @@ import { GamificationModule } from "../gamification/gamification.module";
 import { ConversationsController } from "./conversations.controller";
 import { ConversationsService } from "./conversations.service";
 import { ConversationStoreService } from "./conversation-store.service";
+import { SessionSummaryService } from "./session-summary.service";
 @Module({
   imports: [
     ChildProfilesModule,
@@ -16,7 +17,7 @@ import { ConversationStoreService } from "./conversation-store.service";
     GamificationModule,
   ],
   controllers: [ConversationsController],
-  providers: [ConversationsService, ConversationStoreService],
+  providers: [ConversationsService, ConversationStoreService, SessionSummaryService],
   exports: [ConversationStoreService],
 })
 export class ConversationsModule {}

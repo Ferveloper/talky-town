@@ -60,6 +60,7 @@ describe("final Phase 7 OpenAPI document", () => {
       ["/conversations/sessions/{id}/turns", "get", ["200"]],
       ["/conversations/sessions/{id}/messages", "post", ["200"]],
       ["/conversations/sessions/{id}/end", "post", ["200"]],
+      ["/conversations/sessions/{id}/summary", "get", ["200"]],
       ["/ai-providers", "get", ["200"]],
       ["/ai-providers/active", "put", ["200"]],
       ["/ai-providers/{providerType}/config", "put", ["200"]],
@@ -222,6 +223,68 @@ describe("final Phase 7 OpenAPI document", () => {
     expect(response("/conversations/sessions/{id}", "get", "200")).toEqual({
       $ref: "#/components/schemas/ApiSession",
     });
+  });
+
+  it("documents Phase 10 mission objectives and the rebuildable session summary", () => {
+    const mission = component("ApiMission");
+    fields(mission, [
+      "id",
+      "code",
+      "title",
+      "description",
+      "minAge",
+      "maxAge",
+      "estimatedXp",
+      "icon",
+      "difficulty",
+      "objectives",
+    ]);
+    expect(mission.properties?.difficulty).toMatchObject({ type: "integer", enum: [1, 2, 3] });
+    expect(mission.properties?.objectives?.items).toEqual({
+      $ref: "#/components/schemas/ApiMissionObjective",
+    });
+    fields(component("ApiMissionObjective"), ["key", "label", "hint"]);
+    expect(response("/child-profiles/{id}/missions", "get", "200")).toMatchObject({
+      properties: { items: { items: { $ref: "#/components/schemas/ApiMission" } } },
+    });
+
+    expect(response("/conversations/sessions/{id}/summary", "get", "200")).toEqual({
+      $ref: "#/components/schemas/ApiSessionSummary",
+    });
+    const summary = component("ApiSessionSummary");
+    fields(summary, [
+      "session",
+      "practiceXp",
+      "completionRewardXp",
+      "practicedWords",
+      "badgesEarned",
+      "mission",
+    ]);
+    expect(summary.properties?.session).toEqual({ $ref: "#/components/schemas/ApiSession" });
+    expect(summary.properties?.practiceXp).toMatchObject({ type: "integer", minimum: 0 });
+    expect(summary.properties?.practicedWords).toMatchObject({
+      type: "array",
+      items: { type: "string" },
+    });
+    fields(summary.properties!.badgesEarned!.items!, [
+      "code",
+      "title",
+      "description",
+      "icon",
+      "awardedAt",
+    ]);
+    const missionSummary = summary.properties!.mission!;
+    expect(missionSummary.nullable).toBe(true);
+    fields(missionSummary, ["code", "title", "icon", "completed", "tip", "objectives"]);
+    expect(missionSummary.properties?.code?.enum).toEqual([
+      "meet-a-new-friend",
+      "animal-adventure",
+      "ice-cream-shop",
+      "space-explorer",
+    ]);
+    expect(
+      document.paths["/conversations/sessions/{id}/summary"]?.get?.responses["404"],
+    ).toBeDefined();
   });
 
   it("has well formed required lists and resolvable references throughout the final document", () => {

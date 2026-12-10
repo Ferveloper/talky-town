@@ -26,12 +26,13 @@ import {
   AvatarDisplay,
   FallbackStateCard,
   LoadingCard,
-  MissionCard,
   ProfileCard,
   TalkyCard,
   XpProgressBar,
   StreakBadge,
 } from "@/components/ui/talky";
+import { MissionSelectorCard } from "@/components/missions/mission-selector-card";
+import { RecommendedMission } from "@/components/missions/recommended-mission";
 export function ProfilesScreen() {
   const [data, setData] = useState<ChildProfilesResponse>();
   const [error, setError] = useState("");
@@ -494,31 +495,40 @@ function ScopedChildHome({
               </div>
             </div>
           )}
-          <div className="section-title">
-            {missionsOnly ? <h1>Elige tu misión</h1> : <h2>Misiones para ti</h2>}
-            <p>Practica inglés a tu ritmo. Las recompensas se guardan al aprender.</p>
-            {!missionsOnly && (
-              <Link className="back-link" href={`/child/${profileId}/missions`}>
-                Elegir una misión →
-              </Link>
-            )}
-          </div>
-          <div className="card-grid">
-            {data.missions.items.map((mission) => (
-              <MissionCard
-                key={mission.id}
-                mission={mission}
-                busy={busy || Boolean(pending)}
-                onStart={() => void start(mission.code)}
-              />
-            ))}
-          </div>
-          {!data.missions.items.length && (
-            <TalkyCard>
-              <p>
-                No hay misiones disponibles para este perfil. Puedes practicar conversación libre.
-              </p>
-            </TalkyCard>
+          {missionsOnly ? (
+            <>
+              <div className="section-title">
+                <h1>Elige tu misión</h1>
+                <p>Practica inglés a tu ritmo. Las recompensas se guardan al aprender.</p>
+              </div>
+              <div className="card-grid">
+                {data.missions.items.map((mission) => (
+                  <MissionSelectorCard
+                    key={mission.id}
+                    mission={mission}
+                    completed={data.progress.completedMissionCodes.includes(mission.code)}
+                    busy={busy || Boolean(pending)}
+                    onStart={() => void start(mission.code)}
+                  />
+                ))}
+              </div>
+              {!data.missions.items.length && (
+                <TalkyCard>
+                  <p>
+                    No hay misiones disponibles para este perfil. Puedes practicar conversación
+                    libre.
+                  </p>
+                </TalkyCard>
+              )}
+            </>
+          ) : (
+            <RecommendedMission
+              missions={data.missions.items}
+              completedCodes={data.progress.completedMissionCodes}
+              busy={busy || Boolean(pending)}
+              onStart={(code) => void start(code)}
+              missionsHref={`/child/${profileId}/missions`}
+            />
           )}
         </>
       )}

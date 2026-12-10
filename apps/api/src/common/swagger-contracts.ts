@@ -57,6 +57,11 @@ export function attachResponseContracts(document: OpenAPIObject) {
       streakDays: nonnegativeInteger,
     }),
     ApiAvatar: object({ code: text, name: text, personality: text }),
+    ApiMissionObjective: object({
+      key: text,
+      label: { ...text, description: "Spanish objective label for the child." },
+      hint: { ...text, description: "English example sentence." },
+    }),
     ApiMission: object({
       id: text,
       code: text,
@@ -65,6 +70,9 @@ export function attachResponseContracts(document: OpenAPIObject) {
       minAge: integer,
       maxAge: integer,
       estimatedXp: integer,
+      icon: text,
+      difficulty: { type: "integer", enum: [1, 2, 3] },
+      objectives: array(ref("ApiMissionObjective")),
     }),
     ApiCorrection: object({ needed: boolean, corrected: text, explanation: text }, ["needed"]),
     ApiTurn: object({
@@ -84,6 +92,35 @@ export function attachResponseContracts(document: OpenAPIObject) {
         minimum: 0,
         description:
           "Total completion reward already recorded for this session, including on replay.",
+      },
+    }),
+    ApiSessionSummary: object({
+      session: ref("ApiSession"),
+      practiceXp: nonnegativeInteger,
+      completionRewardXp: nonnegativeInteger,
+      practicedWords: {
+        ...array(text),
+        description: "Canonical vocabulary from accepted child turns; never free turn text.",
+      },
+      badgesEarned: array(
+        object({ code: text, title: text, description: text, icon: text, awardedAt: date }),
+      ),
+      mission: {
+        ...object({
+          code: {
+            type: "string",
+            enum: ["meet-a-new-friend", "animal-adventure", "ice-cream-shop", "space-explorer"],
+          },
+          title: text,
+          icon: text,
+          completed: boolean,
+          tip: text,
+          objectives: array({
+            allOf: [ref("ApiMissionObjective"), object({ met: boolean })],
+          }),
+        }),
+        nullable: true,
+        description: "Null for free talk.",
       },
     }),
     ApiSafety: object(
@@ -212,6 +249,7 @@ export function attachResponseContracts(document: OpenAPIObject) {
     ],
     ["/conversations/sessions/{id}/messages", "post", ref("ApiMessage"), "200"],
     ["/conversations/sessions/{id}/end", "post", ref("ApiEndSession"), "200"],
+    ["/conversations/sessions/{id}/summary", "get", ref("ApiSessionSummary"), "200"],
     ["/child-profiles/{id}/progress", "get", ref("ApiProgress"), "200"],
     ["/ai-providers", "get", ref("ApiProviders"), "200"],
     ["/ai-providers/active", "put", ref("ApiProviders"), "200"],

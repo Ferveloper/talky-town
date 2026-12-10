@@ -3,6 +3,8 @@
 Historical Phase 4 baseline. [Phase 5 contracts](phase5-provider-contracts.md)
 extend provider configuration/execution and replace per-message active-selection
 checking with session provider/model pinning. Other Phase 4 domain rules remain.
+[Phase 10 mission contracts](phase10-mission-contracts.md) replace the mission engine
+table, extend the vocabulary and add the session summary route.
 
 ## Runtime and authentication
 
@@ -79,7 +81,7 @@ Reviewed normalized word boundaries and animal plurals apply. Off-topic safe att
 
 Safe Latin-letter attempt: 5 XP, including corrections. Completion: catalog reward once/session (seeded 25/30/40/50). First Talk requires accepted practice; Animal Explorer requires completed Animal Adventure. xpRequired alone cannot establish criteria.
 
-Vocabulary: hello, hi, goodbye, bye; dog, cat, bird, rabbit, fish, lion, tiger, elephant; ice cream, vanilla, chocolate, strawberry; star, moon, planet, rocket; red, blue, green, yellow, white, black; fly, go, see, explore.
+Vocabulary: hello, hi, goodbye, bye; dog, cat, bird, rabbit, fish, lion, tiger, elephant, monkey, giraffe, zebra, bear, panda, penguin, owl, fox, snake, frog, duck, horse, cow, pig, sheep, mouse, hippo, crocodile, kangaroo, dolphin, shark, whale, turtle, parrot; ice cream, vanilla, chocolate, strawberry; star, moon, planet, rocket, spaceship; red, blue, green, yellow, white, black; fly, go, see, explore.
 
 Count each canonical term once/child turn. Corrected turns count practice without successful use. Avatar text/provider suggestions never count. Other badges, numeric gamification level and streak recalculation deferred. learningLevel permanently represents proficiency.
 
