@@ -8,13 +8,18 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-/** Today's weekday in Madrid, capitalised like the screen-reader text of the practice days. */
-function todayName() {
-  const name = new Date().toLocaleDateString("es-ES", {
-    weekday: "long",
-    timeZone: "Europe/Madrid",
-  });
-  return name.charAt(0).toUpperCase() + name.slice(1);
+const weekdays = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
+type Week = { weekStart: string; previousWeekStart: string; practiceDays: boolean[] } & Record<
+  "sessions" | "missionsCompleted",
+  number
+>;
+/** Expectations come from the API's own week, so a run across Madrid midnight stays valid. */
+async function weekReport(page: Page, profile: string, weekStart?: string) {
+  const query = weekStart ? `?weekStart=${weekStart}` : "";
+  const response = await bff(page, `/child-profiles/${profile}/learning-report${query}`);
+  expect(response.status).toBe(200);
+  return response.data.week as Week;
 }
 
 test("the adult understands what the child practised, with the conversation only on demand", async ({
@@ -40,15 +45,29 @@ test("the adult understands what the child practised, with the conversation only
   await expect(page.getByRole("link", { name: "Ver resumen" })).toBeVisible();
 
   // Adult profile: educational summary, no conversation text.
+  const current = await weekReport(page, profile);
+  const previous = await weekReport(page, profile, current.previousWeekStart);
+  expect(current.sessions + previous.sessions).toBe(2);
+  // Turn requests are watched from before the adult navigates anywhere.
+  const requestedTurns: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/turns")) requestedTurns.push(request.url());
+  });
   await page.goto(`/adult/profiles/${profile}`);
   await expect(page.getByRole("heading", { name: `Progreso de ${alias}`, level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Resumen semanal" })).toBeVisible();
   await expect(page.locator(".loading")).toHaveCount(0);
 
   const week = page.locator(".weekly-summary");
-  await expect(week.getByText(`${todayName()}: practicó`)).toBeAttached();
-  await expect(week.locator(".week-stats div", { hasText: "Sesiones" })).toContainText("2");
-  await expect(week.locator(".week-stats div", { hasText: "Misiones" })).toContainText("1");
+  for (const [index, name] of weekdays.entries())
+    await expect(
+      week.getByText(`${name}: ${current.practiceDays[index] ? "practicó" : "sin práctica"}`),
+    ).toBeAttached();
+  const sessionsStat = week.locator(".week-stats div", { hasText: "Sesiones" });
+  await expect(sessionsStat).toContainText(String(current.sessions));
+  await expect(week.locator(".week-stats div", { hasText: "Misiones" })).toContainText(
+    String(current.missionsCompleted),
+  );
   await expect(week.getByRole("button", { name: /Semana siguiente/ })).toBeDisabled();
   await expect(page.getByText(/objetivo semanal/i)).toHaveCount(0);
 
@@ -68,19 +87,23 @@ test("the adult understands what the child practised, with the conversation only
   await expectNoAxeViolations(page);
 
   // The previous week is empty and a calm way back to the current one exists.
+  const rangeLabel = week.locator("p[aria-live]");
+  const currentRange = await rangeLabel.textContent();
   await week.getByRole("button", { name: /Semana anterior/ }).click();
-  await expect(week.locator(".week-stats div", { hasText: "Sesiones" })).toContainText("0");
+  await expect(rangeLabel).not.toHaveText(currentRange!);
+  await expect(sessionsStat).toContainText(String(previous.sessions));
   await expect(week.getByRole("button", { name: /Semana siguiente/ })).toBeEnabled();
   await expect(improvement).toContainText("likes → like");
   await week.getByRole("button", { name: /Semana siguiente/ }).click();
-  await expect(week.locator(".week-stats div", { hasText: "Sesiones" })).toContainText("2");
+  await expect(sessionsStat).toContainText(String(current.sessions));
 
   // Recent activity links to the adult view of each session.
   const activity = page.locator(".recent-activity");
   await expect(activity.getByRole("listitem")).toHaveCount(2);
   await expect(activity.getByRole("listitem").first()).toContainText("Conversación libre");
   await expect(activity.getByRole("listitem").nth(1)).toContainText("Animal Adventure");
-  await expect(activity.getByRole("listitem").first()).toContainText("Hoy");
+  // «Hoy», or «Ayer» if the run crossed Madrid midnight.
+  await expect(activity.getByRole("listitem").first()).toContainText(/Hoy|Ayer/);
   await expect(page.getByRole("link", { name: "Seguridad y privacidad" }).first()).toHaveAttribute(
     "href",
     "/safety",
@@ -110,12 +133,9 @@ test("the adult understands what the child practised, with the conversation only
   const toggle = page.getByRole("button", { name: "Ver conversación" });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByText("I likes cats", { exact: true })).toBeHidden();
-  const requestedTurns: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("/turns")) requestedTurns.push(request.url());
-  });
-  expect(requestedTurns).toEqual([]);
   await expectNoAxeViolations(page);
+  // Nothing about turns was requested while the conversation stayed folded.
+  expect(requestedTurns).toEqual([]);
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByText(/conversación del niño/)).toBeVisible();
