@@ -31,16 +31,19 @@ otherwise `400 INVALID_WEEK_START`. Without it the current week is used.
     `newWordCount` is the full count.
 - `frequentErrors`: up to 3 `{ from, to, count, explanation?, lastSeenAt }` patterns from
   the last 30 days up to now, independent of `weekStart`. Ordered by `count` desc, then
-  `lastSeenAt` desc; `explanation` is the most recent one. Fragments only, never the full
+  `lastSeenAt` desc; `explanation` is the most recent one. Patterns are grouped
+  case-insensitively and shown as written in the most recent correction. Fragments only, never the full
   sentence; unsafe fragments are omitted at the response boundary.
 - `latestBadges`: up to 3 `{ code, title, awardedAt }`, most recent first.
 
 ### Correction patterns
 
 `correctionPattern(original, corrected)` (`apps/api/src/progress/correction-pattern.ts`)
-tokenizes both texts with `learningWords()`, the normalization behind `learningText`
-(NFKC, lower case, letters only) without its plural folding, so "cat → cats" stays a
-visible pattern. It removes the common prefix and suffix and returns the differing span.
+splits both texts on whitespace and trims punctuation at the edges of each word. Inner
+apostrophes stay, so contractions are whole words ("don't → doesn't"). Words are compared
+in lower case with typographic apostrophes folded, and fragments are returned as written.
+It removes the common prefix and suffix and returns the differing span. Plurals are not
+folded, so "cat → cats" stays a visible pattern.
 If one side is empty it widens by one neighbouring word on both sides ("I like cat" →
 "like cat / like a cat"). If no word differs, or either side is longer than four words,
 it returns null and the correction is discarded. Two distant fixes in one sentence

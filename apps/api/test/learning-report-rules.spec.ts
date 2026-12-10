@@ -4,12 +4,12 @@ import { learningWeek, practiceMidnight } from "../src/progress/learning-week";
 import { practiceDay } from "../src/gamification/streak-rules";
 
 describe("correctionPattern", () => {
-  it("returns only the differing words with learning-text normalization", () => {
+  it("returns only the differing words as written, ignoring case and edge punctuation", () => {
     expect(correctionPattern("I likes cats.", "I like cats.")).toEqual({
       from: "likes",
       to: "like",
     });
-    expect(correctionPattern("I HAS a dog!", "I have a dog!")).toEqual({ from: "has", to: "have" });
+    expect(correctionPattern("I HAS a dog!", "I have a dog!")).toEqual({ from: "HAS", to: "have" });
     expect(correctionPattern("I want a apple", "I want an apple")).toEqual({ from: "a", to: "an" });
     // Two distant fixes make a span of five words, which would read like a sentence.
     expect(
@@ -18,6 +18,21 @@ describe("correctionPattern", () => {
     expect(correctionPattern("He like dogs", "He likes dogs")).toEqual({
       from: "like",
       to: "likes",
+    });
+  });
+  it("keeps contractions as whole words", () => {
+    expect(correctionPattern("He don't like cats", "He doesn't like cats")).toEqual({
+      from: "don't",
+      to: "doesn't",
+    });
+    expect(correctionPattern("I am go", "I'm going")).toEqual({ from: "I am go", to: "I'm going" });
+    expect(correctionPattern("I dont know", "I don\u2019t know.")).toEqual({
+      from: "dont",
+      to: "don\u2019t",
+    });
+    expect(correctionPattern("It's a cat's toy", "It's the cat's toy")).toEqual({
+      from: "a",
+      to: "the",
     });
   });
   it("keeps plurals as written, unlike vocabulary matching", () => {
@@ -36,14 +51,19 @@ describe("correctionPattern", () => {
       to: "want to go",
     });
     expect(correctionPattern("Dog big", "Dog is big")).toEqual({
-      from: "dog big",
-      to: "dog is big",
+      from: "Dog big",
+      to: "Dog is big",
     });
-    expect(correctionPattern("cats", "I like cats")).toEqual({ from: "cats", to: "i like cats" });
+    expect(correctionPattern("cats", "I like cats")).toEqual({ from: "cats", to: "I like cats" });
+    expect(correctionPattern("I going", "I am going")).toEqual({
+      from: "I going",
+      to: "I am going",
+    });
   });
   it("discards corrections with no word difference or spans longer than four words", () => {
     expect(correctionPattern("I like cats", "I like cats!")).toBeNull();
-    expect(correctionPattern("I'm happy", "I m happy")).toBeNull();
+    expect(correctionPattern("I'm happy", "I\u2019m happy.")).toBeNull();
+    expect(correctionPattern("i like cats", "I like cats")).toBeNull();
     expect(
       correctionPattern(
         "Yesterday me go park with friend",
@@ -58,15 +78,16 @@ describe("aggregateCorrectionPatterns", () => {
   const at = (day: number, hour = 12) => new Date(Date.UTC(2026, 11, day, hour));
   it("groups by pattern, counts, keeps the latest explanation and orders by count then recency", () => {
     const result = aggregateCorrectionPatterns([
-      { original: "I likes cats", corrected: "I like cats", explanation: "old", at: at(1) },
+      { original: "I LIKES cats", corrected: "I like cats", explanation: "old", at: at(1) },
       { original: "I has a dog", corrected: "I have a dog", explanation: "Use have.", at: at(5) },
-      { original: "We likes it", corrected: "We like it", explanation: null, at: at(4) },
+      { original: "We Likes it", corrected: "We Like it", explanation: null, at: at(4) },
       { original: "I likes dogs", corrected: "I like dogs", explanation: "Use like.", at: at(3) },
       { original: "a apple", corrected: "an apple", explanation: null, at: at(6) },
       { original: "I want go home now please", corrected: "x", explanation: null, at: at(7) },
     ]);
     expect(result).toEqual([
-      { from: "likes", to: "like", count: 3, explanation: "Use like.", lastSeenAt: at(4) },
+      // Grouped case-insensitively; text from the most recent correction.
+      { from: "Likes", to: "Like", count: 3, explanation: "Use like.", lastSeenAt: at(4) },
       { from: "a", to: "an", count: 1, lastSeenAt: at(6) },
       { from: "has", to: "have", count: 1, explanation: "Use have.", lastSeenAt: at(5) },
     ]);
