@@ -49,6 +49,16 @@ export function formatDateTime(iso: string) {
   });
 }
 
+/**
+ * «Ayer · 9 dic 2026, 18:00». Past 30 days `relativeDay` already returns the date,
+ * so only the full date and time is shown to avoid repeating it.
+ */
+export function sessionWhen(iso: string, now: Date = new Date()) {
+  const day = relativeDay(iso, now);
+  const full = formatDateTime(iso);
+  return /^(Hoy|Ayer|Hace )/.test(day) ? `${day} · ${full}` : full;
+}
+
 /** «7 – 13 dic 2026» for a Monday given as YYYY-MM-DD. */
 export function weekRangeLabel(weekStart: string) {
   const start = new Date(`${weekStart}T12:00:00Z`);

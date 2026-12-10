@@ -221,7 +221,7 @@ export const demoBadgeAwards = [
 ];
 
 const vocabularyTerms: Record<string, string[]> = {
-  Sofia: ["dog", "cat", "bird", "hello", "rabbit"],
+  Sofia: ["dog", "cat", "bird", "hello", "rabbit", "fish"],
   Leo: ["hello", "dog"],
 };
 

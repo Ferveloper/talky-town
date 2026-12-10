@@ -9,7 +9,7 @@ import type {
 } from "@talkytown/shared";
 import { api, errorText } from "@/lib/api";
 import { FallbackStateCard, LoadingCard, TalkyCard } from "@/components/ui/talky";
-import { formatDateTime, relativeDay } from "@/lib/adult-progress";
+import { sessionWhen } from "@/lib/adult-progress";
 import { SessionIcon, SessionTitle } from "./session-labels";
 
 const statusLabels: Record<SessionStatus, string> = {
@@ -94,9 +94,7 @@ export function AdultSessionsScreen({ profileId }: { profileId: string }) {
                   <SessionIcon missionCode={item.missionCode} />
                   <span className="activity-title">
                     <SessionTitle missionCode={item.missionCode} />
-                    <small>
-                      {relativeDay(item.startedAt)} · {formatDateTime(item.startedAt)}
-                    </small>
+                    <small>{sessionWhen(item.startedAt)}</small>
                   </span>
                   <span className="activity-meta">
                     <SessionStatusChip status={item.status} />

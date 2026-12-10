@@ -84,6 +84,16 @@ describe("demo history", () => {
     });
   });
 
+  it("teaches «fish» in the previous week so that week shows a new word", () => {
+    const [previous] = recentDemoSessions(asOf);
+    const fish = getDemoVocabulary("Sofia", asOf).find((item) => item.term === "fish");
+    expect(fish).toMatchObject({ practiceCount: 1, successfulUseCount: 0 });
+    expect(fish?.firstSeenAt).toEqual(getDemoTurnTime(previous!, 3));
+    expect(fish!.firstSeenAt >= previous!.startedAt && fish!.firstSeenAt <= previous!.endedAt).toBe(
+      true,
+    );
+  });
+
   it("seeds every badge the demo history makes eligible on its eligibility date", () => {
     const sessions = getDemoSessions(asOf).filter((session) => session.alias === "Sofia");
     const practice = sessions.flatMap((session) =>

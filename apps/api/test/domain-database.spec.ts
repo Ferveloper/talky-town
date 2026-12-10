@@ -28,7 +28,7 @@ describe("Phase 3 PostgreSQL domain", () => {
       turns: 36,
       xpEvents: 21,
       childBadges: 8,
-      vocabulary: 7,
+      vocabulary: 8,
     });
   });
 

@@ -140,10 +140,10 @@ upserts records using existing natural keys and stable child-derived session/tur
 Repeated runs replace fixture values rather than incrementing counters or creating awards.
 Existing unrelated records are not deleted. The seed is for demo development, not production.
 
-| Child        | Sessions | Turns | XP events | Demo XP | Badges                                                                                     | Vocabulary                    |
-| ------------ | -------- | ----- | --------- | ------- | ------------------------------------------------------------------------------------------ | ----------------------------- |
-| Sofia, age 9 | 5        | 32    | 18        | 155     | First Talk, Animal Explorer, 3 Day Streak, Kind Corrector, Mission Complete, Brave Speaker | dog, cat, bird, hello, rabbit |
-| Leo, age 6   | 1        | 4     | 3         | 35      | First Talk                                                                                 | hello, dog                    |
+| Child        | Sessions | Turns | XP events | Demo XP | Badges                                                                                     | Vocabulary                          |
+| ------------ | -------- | ----- | --------- | ------- | ------------------------------------------------------------------------------------------ | ----------------------------------- |
+| Sofia, age 9 | 5        | 32    | 18        | 155     | First Talk, Animal Explorer, 3 Day Streak, Kind Corrector, Mission Complete, Brave Speaker | dog, cat, bird, hello, rabbit, fish |
+| Leo, age 6   | 1        | 4     | 3         | 35      | First Talk                                                                                 | hello, dog                          |
 
 Historical practice is fixed at May 16-18, 2026 UTC. Phase 11 adds two recent Sofia
 sessions dated relative to the seed clock (previous and current Madrid week), so Sofia's

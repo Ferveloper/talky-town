@@ -15,10 +15,7 @@ export function FrequentErrors({ errors }: { errors: FrequentErrorPattern[] }) {
         </p>
       ) : (
         <>
-          <p>
-            Patrones que se repiten en los últimos 30 días. Son fragmentos agrupados, no frases
-            completas.
-          </p>
+          <p>Correcciones agrupadas de los últimos 30 días. Son fragmentos, no frases completas.</p>
           <ul className="error-patterns">
             {errors.map((error) => (
               <li key={`${error.from}→${error.to}`}>

@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProgressResponse } from "@talkytown/shared";
 import { ApiError, api } from "../lib/api";
-import { relativeDay, weekRangeLabel } from "../lib/adult-progress";
+import { plural, relativeDay, sessionWhen, weekRangeLabel } from "../lib/adult-progress";
 import { AdultDashboard, AdultProfileScreen } from "../components/parent/adult-screens";
 import { FrequentErrors } from "../components/parent/frequent-errors";
 import { LatestBadges } from "../components/parent/latest-badges";
@@ -41,6 +41,15 @@ describe("relative dates in Europe/Madrid", () => {
     expect(relativeDay("2026-12-09T23:30:00Z", now)).toBe("Hoy");
     expect(relativeDay("2026-12-09T22:30:00Z", now)).toBe("Ayer");
     expect(relativeDay("2026-12-10T22:30:00Z", new Date("2026-12-10T23:30:00Z"))).toBe("Ayer");
+  });
+  it("shows the relative day only while it is not already a date", () => {
+    expect(sessionWhen("2026-12-09T17:00:00Z", now)).toBe("Ayer · 9 dic 2026, 18:00");
+    expect(sessionWhen("2026-12-08T17:00:00Z", now)).toBe("Hace 2 días · 8 dic 2026, 18:00");
+    expect(sessionWhen("2026-05-18T16:00:00Z", now)).toBe("18 may 2026, 18:00");
+  });
+  it("pluralises day counts", () => {
+    expect(plural(1, "día", "días")).toBe("1 día");
+    expect(plural(0, "día", "días")).toBe("0 días");
   });
   it("formats the Monday to Sunday range", () => {
     expect(weekRangeLabel("2026-12-07")).toMatch(/7 dic.*13 dic.*2026/);
@@ -320,5 +329,16 @@ describe("AdultDashboard", () => {
       "/safety",
     );
     expect(screen.getByRole("link", { name: "Leo" })).toBeVisible();
+  });
+
+  it("writes the streak in the singular for one day", async () => {
+    vi.mocked(api).mockImplementation((async (path: string) => {
+      if (path === "/child-profiles") return { items: [profile] };
+      if (path.endsWith("/progress")) return { ...progress, streakDays: 1 };
+      return { providers: [] };
+    }) as typeof api);
+    render(<AdultDashboard />);
+    expect(await screen.findByRole("cell", { name: "1 día" })).toBeVisible();
+    expect(screen.queryByText("1 días")).not.toBeInTheDocument();
   });
 });

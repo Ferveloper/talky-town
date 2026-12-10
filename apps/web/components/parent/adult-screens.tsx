@@ -8,7 +8,7 @@ import type {
   ProgressResponse,
 } from "@talkytown/shared";
 import { api, errorText } from "@/lib/api";
-import { learningLevelLabels } from "@/lib/adult-progress";
+import { learningLevelLabels, plural } from "@/lib/adult-progress";
 import { VoicePreferences } from "./voice-preferences";
 import { FallbackStateCard, LoadingCard, TalkyCard, RewardBadgeCard } from "@/components/ui/talky";
 import { ProgressStatCards } from "./progress-stat-cards";
@@ -104,7 +104,7 @@ export function AdultDashboard() {
                       <td>{learningLevelLabels[profile.learningLevel]}</td>
                       <td>{progress.gamificationLevel}</td>
                       <td>{progress.xpTotal}</td>
-                      <td>{progress.streakDays} días</td>
+                      <td>{plural(progress.streakDays, "día", "días")}</td>
                       <td>{progress.completedMissionCount}</td>
                     </tr>
                   ))}
