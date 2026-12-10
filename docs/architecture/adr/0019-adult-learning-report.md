@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (draft) for Phase 11. Product decisions of the project owner on 2026-12-10.
+Accepted for Phase 11. Product decisions of the project owner on 2026-12-10.
 Extends [ADR 0004](0004-derived-learning-progress.md) and
 [ADR 0012](0012-gamification-levels-streaks-and-achievements.md).
 

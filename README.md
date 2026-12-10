@@ -287,7 +287,7 @@ See [domain model](docs/architecture/domain-model.md),
 
 The demo seed includes Sofia (age 9, 155 XP), Leo (age 6, 35 XP), Luna, Max,
 four missions and seven badge definitions, plus six sessions, 36 turns, 21 XP
-events, eight badge awards and seven vocabulary items. Historical practice dates are
+events, eight badge awards and eight vocabulary items. Historical practice dates are
 fixed in May 2026; current streaks are derived using Europe/Madrid calendar dates.
 Since Phase 11 Sofia also has two free-talk sessions with gentle corrections ("I likes",
 "I has", "a apple"), dated relative to the seed clock on Wednesday of the previous Madrid
@@ -349,3 +349,9 @@ An optional Python sidecar (`apps/speech`) voices stored, safety-reviewed avatar
 The four MVP missions (Meet a New Friend, Animal Adventure, Ice Cream Shop, Space Explorer) now guide the child step by step. A shared catalogue (`packages/shared/src/missions.ts`) holds every mission text; the API evaluates three deterministic objectives per mission and remains the only authority for progress, XP and badges. The child home recommends the next mission, `/missions` lists the missions for the child's age with difficulty, XP and «Completada», the conversation header shows the current objective, an English hint and a checklist, and the session summary (XP breakdown, objectives, badges, practiced words and a «Recuerda» tip) is rebuilt from stored data through `GET /conversations/sessions/:id/summary`, so it survives a reload. The Mock provider replies with mission-aware, deterministic text. A child may now say their first name ("My name is Leo"); surnames, full names, school, address and the other sensitive data stay blocked, and the avatar never asks for a name.
 
 No Prisma migration. See the [Phase 10 mission contracts](docs/api/phase10-mission-contracts.md), [ADR 0017 (mission catalogue)](docs/architecture/adr/0017-guided-mission-catalogue.md), [ADR 0018 (first names)](docs/architecture/adr/0018-child-may-say-first-name.md), the [safety policy](docs/safety.md#phase-10-first-names-in-guided-missions) and the [Phase 10 implementation report](docs/development/phase10-implementation-report.md).
+
+## Phase 11 — Adult panel and progress
+
+The adult panel now explains what the child practised: a Monday–Sunday weekly summary in Europe/Madrid (no weekly goal), practised words, missions, latest badges, an «Área de mejora» card with aggregated correction patterns from the last 30 days and recent activity. Sessions are listed with «Cargar más»; a session shows its educational summary and loads the conversation only when the adult presses «Ver conversación». The Mock corrects common mistakes («I likes → I like») so the demo shows patterns without API keys.
+
+No Prisma migration. See the [Phase 11 adult progress contracts](docs/api/phase11-adult-progress-contracts.md), [ADR 0019 (adult learning report)](docs/architecture/adr/0019-adult-learning-report.md), the [safety policy](docs/safety.md#phase-11-adult-facing-text) and the [Phase 11 implementation report](docs/development/phase11-implementation-report.md).
