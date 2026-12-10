@@ -87,7 +87,7 @@ export const demoProfiles = [
     level: "explorer",
     targetLanguage: "en",
     avatarCode: "luna",
-    xpTotal: 120,
+    xpTotal: 155,
     streakDays: 3,
   },
   {

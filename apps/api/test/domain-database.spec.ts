@@ -24,11 +24,11 @@ describe("Phase 3 PostgreSQL domain", () => {
       avatars: 2,
       missions: 4,
       badges: 7,
-      sessions: 4,
-      turns: 22,
-      xpEvents: 14,
-      childBadges: 7,
-      vocabulary: 6,
+      sessions: 6,
+      turns: 36,
+      xpEvents: 21,
+      childBadges: 8,
+      vocabulary: 7,
     });
   });
 

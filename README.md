@@ -285,10 +285,14 @@ See [domain model](docs/architecture/domain-model.md),
 [Swagger walkthrough](docs/setup/phase4-demo-walkthrough.md) and
 [local development](docs/setup/local-development.md).
 
-The demo seed includes Sofia (age 9, 120 XP), Leo (age 6, 35 XP), Luna, Max,
-four missions and seven badge definitions, plus four sessions, 22 turns, 14 XP
-events, seven badge awards and six vocabulary items. Historical practice dates are
+The demo seed includes Sofia (age 9, 155 XP), Leo (age 6, 35 XP), Luna, Max,
+four missions and seven badge definitions, plus six sessions, 36 turns, 21 XP
+events, eight badge awards and seven vocabulary items. Historical practice dates are
 fixed in May 2026; current streaks are derived using Europe/Madrid calendar dates.
+Since Phase 11 Sofia also has two free-talk sessions with gentle corrections ("I likes",
+"I has", "a apple"), dated relative to the seed clock on Wednesday of the previous Madrid
+week and in the current week, so the adult learning report shows weekly activity and
+frequent errors. Re-running the seed on a later day moves those two sessions.
 Phase 4 added functional backend APIs. Phase 5 added real provider execution.
 Phase 8 integrates the functional frontend. Automated acceptance is separate from the
 required manual real-runtime validation; do not claim final Phase 5 completion

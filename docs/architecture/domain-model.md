@@ -140,13 +140,15 @@ upserts records using existing natural keys and stable child-derived session/tur
 Repeated runs replace fixture values rather than incrementing counters or creating awards.
 Existing unrelated records are not deleted. The seed is for demo development, not production.
 
-| Child        | Sessions | Turns | XP events | Demo XP | Badges                                    | Vocabulary            |
-| ------------ | -------- | ----- | --------- | ------- | ----------------------------------------- | --------------------- |
-| Sofia, age 9 | 3        | 18    | 11        | 120     | First Talk, Animal Explorer, 3 Day Streak | dog, cat, bird, hello |
-| Leo, age 6   | 1        | 4     | 3         | 35      | First Talk                                | hello, dog            |
+| Child        | Sessions | Turns | XP events | Demo XP | Badges                                                                                     | Vocabulary                    |
+| ------------ | -------- | ----- | --------- | ------- | ------------------------------------------------------------------------------------------ | ----------------------------- |
+| Sofia, age 9 | 5        | 32    | 18        | 155     | First Talk, Animal Explorer, 3 Day Streak, Kind Corrector, Mission Complete, Brave Speaker | dog, cat, bird, hello, rabbit |
+| Leo, age 6   | 1        | 4     | 3         | 35      | First Talk                                                                                 | hello, dog                    |
 
-Historical practice is fixed at May 16-18, 2026 UTC. Sofia's streak of 3 and Leo's
-streak of 1 describe the fixture's last practice date, not an active streak today.
+Historical practice is fixed at May 16-18, 2026 UTC. Phase 11 adds two recent Sofia
+sessions dated relative to the seed clock (previous and current Madrid week), so Sofia's
+streak is derived from that recent practice. Leo's streak of 1 describes the fixture's
+last practice date, not an active streak today.
 Completion XP uses the mission catalog reward; practice XP is deterministic fixture
 data, not the future reward algorithm. Safe corrections are demonstrated on one turn.
 Vocabulary counts one occurrence per child turn and treats a corrected turn as

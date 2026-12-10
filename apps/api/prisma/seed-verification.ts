@@ -6,7 +6,7 @@ import { demoProfiles, initialAvatars, initialMissions } from "@talkytown/shared
 
 import {
   demoBadgeAwards,
-  demoSessions,
+  getDemoSessions,
   getDemoSessionXp,
   getDemoTurnTime,
   getDemoVocabulary,
@@ -107,7 +107,7 @@ export async function verifyDemoData(prisma: PrismaClient, asOf = new Applicatio
       orderBy: { id: "asc" },
       include: { turns: { orderBy: { createdAt: "asc" } }, xpEvents: { orderBy: { id: "asc" } } },
     });
-    const expectedSessions = demoSessions.filter((item) => item.alias === expected.alias);
+    const expectedSessions = getDemoSessions(asOf).filter((item) => item.alias === expected.alias);
     assert.equal(sessions.length, expectedSessions.length);
     for (const fixture of expectedSessions) {
       const session = sessions.find((item) => item.id === `demo-${child.id}-${fixture.key}`);
@@ -176,7 +176,7 @@ export async function verifyDemoData(prisma: PrismaClient, asOf = new Applicatio
       if (award.source === "demo")
         assert.equal(award.awardedAt.toISOString(), expectedAward.awardedAt.toISOString());
     }
-    const expectedVocabulary = getDemoVocabulary(child.alias);
+    const expectedVocabulary = getDemoVocabulary(child.alias, asOf);
     const vocabulary = await prisma.vocabularyItem.findMany({
       where: {
         childProfileId: child.id,

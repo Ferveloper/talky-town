@@ -305,8 +305,8 @@ describe("Phase 7 PostgreSQL atomic rewards and seed preservation", () => {
       await seedDemo(db, asOf);
       const second = await verifyDemoData(db, asOf);
       expect(second).toEqual(first);
-      expect(second.awardProvenance).toEqual({ demo: 5, preservedNonDemo: 2 });
-      expect(second.counts).toMatchObject({ badges: 7, childBadges: 7, xpEvents: 14 });
+      expect(second.awardProvenance).toEqual({ demo: 6, preservedNonDemo: 2 });
+      expect(second.counts).toMatchObject({ badges: 7, childBadges: 8, xpEvents: 21 });
       const actual = await db.childBadge.findMany({
         where: { id: { in: runtimeAwards.map((award) => award.id) } },
         orderBy: { id: "asc" },
@@ -329,13 +329,14 @@ describe("Phase 7 PostgreSQL atomic rewards and seed preservation", () => {
         where: { childProfileId: childId },
         orderBy: { id: "asc" },
       });
-      expect(xpBefore.reduce((sum, event) => sum + event.amount, 0)).toBe(125);
+      expect(xpBefore.reduce((sum, event) => sum + event.amount, 0)).toBe(160);
       for (let i = 0; i < 2; i++)
         await reconcileGamification(db, { apply: true, childProfileId: childId, asOf });
       expect(
         await db.xpEvent.findMany({ where: { childProfileId: childId }, orderBy: { id: "asc" } }),
       ).toEqual(xpBefore);
-      expect(await db.childBadge.count({ where: { childProfileId: childId } })).toBe(6); // ten practice events unlock Brave Speaker
+      // The seed already awards Brave Speaker at the tenth demo practice turn.
+      expect(await db.childBadge.count({ where: { childProfileId: childId } })).toBe(6);
       expect(
         await db.childBadge.findMany({
           where: { id: { in: runtimeAwards.map((award) => award.id) } },
