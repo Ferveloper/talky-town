@@ -5,6 +5,7 @@ const integer: SchemaObject = { type: "integer" };
 const nonnegativeInteger: SchemaObject = { type: "integer", minimum: 0 };
 const boolean: SchemaObject = { type: "boolean" };
 const date: SchemaObject = { type: "string", format: "date-time" };
+const calendarDate: SchemaObject = { type: "string", format: "date", example: "2026-12-07" };
 const ref = (name: string) => ({ $ref: "#/components/schemas/" + name });
 const array = (items: SchemaObject | { $ref: string }): SchemaObject => ({ type: "array", items });
 const object = (
@@ -183,6 +184,64 @@ export function attachResponseContracts(document: OpenAPIObject) {
       lastPracticedAt: { ...date, nullable: true },
       recentSessions: array(ref("ApiSession")),
     }),
+    ApiBadgeAward: object({ code: text, title: text, awardedAt: date }),
+    ApiLearningReportWeek: object({
+      weekStart: { ...calendarDate, description: "Monday of the week in Europe/Madrid." },
+      from: { ...date, description: "Inclusive start: Monday 00:00 in Europe/Madrid." },
+      to: { ...date, description: "Exclusive end: next Monday 00:00 in Europe/Madrid." },
+      timezone: { type: "string", enum: ["Europe/Madrid"] },
+      previousWeekStart: calendarDate,
+      nextWeekStart: { ...calendarDate, nullable: true, description: "Null for the current week." },
+      practiceDays: {
+        ...array(boolean),
+        minItems: 7,
+        maxItems: 7,
+        description: "Monday to Sunday; same accepted-practice rule as the streak.",
+      },
+      sessions: nonnegativeInteger,
+      completedSessions: nonnegativeInteger,
+      xp: nonnegativeInteger,
+      missionsCompleted: nonnegativeInteger,
+      newWords: {
+        ...array(text),
+        maxItems: 20,
+        description: "Terms first seen in the week, alphabetical; never free turn text.",
+      },
+      newWordCount: nonnegativeInteger,
+    }),
+    ApiFrequentError: object(
+      {
+        from: { ...text, description: "Short corrected fragment, never the full sentence." },
+        to: text,
+        count: { type: "integer", minimum: 1 },
+        explanation: text,
+        lastSeenAt: date,
+      },
+      ["from", "to", "count", "lastSeenAt"],
+    ),
+    ApiLearningReport: object({
+      week: ref("ApiLearningReportWeek"),
+      frequentErrors: {
+        ...array(ref("ApiFrequentError")),
+        maxItems: 3,
+        description: "Last 30 days, independent of the requested week; screened fragments only.",
+      },
+      latestBadges: { ...array(ref("ApiBadgeAward")), maxItems: 3 },
+    }),
+    ApiSessionListItem: object({
+      id: text,
+      mode: sessionProperties.mode!,
+      missionCode: sessionProperties.missionCode!,
+      status: sessionProperties.status!,
+      missionProgress: sessionProperties.missionProgress!,
+      xpEarned: nonnegativeInteger,
+      startedAt: date,
+      endedAt: { ...date, nullable: true },
+    }),
+    ApiSessionList: object({
+      items: array(ref("ApiSessionListItem")),
+      nextCursor: { ...text, nullable: true },
+    }),
     ApiProviderConfig: object(
       {
         providerType: text,
@@ -251,6 +310,8 @@ export function attachResponseContracts(document: OpenAPIObject) {
     ["/conversations/sessions/{id}/end", "post", ref("ApiEndSession"), "200"],
     ["/conversations/sessions/{id}/summary", "get", ref("ApiSessionSummary"), "200"],
     ["/child-profiles/{id}/progress", "get", ref("ApiProgress"), "200"],
+    ["/child-profiles/{id}/learning-report", "get", ref("ApiLearningReport"), "200"],
+    ["/child-profiles/{id}/sessions", "get", ref("ApiSessionList"), "200"],
     ["/ai-providers", "get", ref("ApiProviders"), "200"],
     ["/ai-providers/active", "put", ref("ApiProviders"), "200"],
     ["/ai-providers/{providerType}/config", "put", ref("ApiProviderConfig"), "200"],
