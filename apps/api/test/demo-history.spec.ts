@@ -51,6 +51,9 @@ describe("demo history", () => {
       asOf,
       new Date("2026-12-07T09:00:00Z"), // Monday 10:00 in Madrid
       new Date("2026-12-07T05:00:00Z"), // Monday 06:00 in Madrid
+      new Date("2026-12-07T06:01:00Z"), // Monday 07:01 in Madrid
+      new Date("2026-12-06T23:02:59Z"), // Monday 00:02:59 in Madrid
+      new Date("2026-12-06T23:00:00Z"), // Monday 00:00 in Madrid
       new Date("2026-03-30T08:00:00Z"), // Monday after the March clock change
       new Date("2026-10-26T12:00:00Z"), // Monday after the October clock change
     ]) {
@@ -68,6 +71,7 @@ describe("demo history", () => {
           now.toISOString(),
         ).toBe(true);
         expect(getDemoTurnTime(session, session.turns.length - 1) <= session.endedAt).toBe(true);
+        expect(session.endedAt <= now, now.toISOString()).toBe(true);
         expect(session.turns.filter((turn) => turn.correctedContent)).toHaveLength(corrections);
       }
     }

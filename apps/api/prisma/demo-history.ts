@@ -18,6 +18,8 @@ type DemoSession = {
   startedAt: Date;
   endedAt: Date;
   completionXp: number;
+  /** Time between turns; 30 seconds unless the session must fit before the seed clock. */
+  turnStepMs?: number;
   turns: DemoTurn[];
 };
 
@@ -106,21 +108,25 @@ export const demoSessions: DemoSession[] = [
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
+const SESSION_MS = 3 * MINUTE_MS;
 /**
- * Start of the recent current-week session, anchored to the Madrid calendar day of the
- * seed clock so that repeated seeds and verification on the same day agree: yesterday at
- * 17:00, or on Mondays 07:00 (00:01 before 07:10) so that it never leaves the current week.
+ * Timing of the recent current-week session, anchored to the Madrid calendar day of the
+ * seed clock so that repeated seeds and verification on the same day agree. Every instant
+ * stays inside the current week and not after the clock: yesterday at 17:00; on Mondays
+ * 07:00 from 07:03, 00:00 from 00:03, and before 00:03 all turns at Monday 00:00.
  */
-function currentWeekStart(asOf: Date): Date {
+function currentWeekTiming(asOf: Date): { start: Date; stepMs: number } {
   const today = practiceDay(asOf);
   if (today > mondayOf(today))
-    return new Date(practiceMidnight(today - 1).getTime() + 17 * HOUR_MS);
-  const morning = practiceMidnight(today).getTime() + 7 * HOUR_MS;
-  return new Date(
-    asOf.getTime() >= morning + 10 * MINUTE_MS
-      ? morning
-      : practiceMidnight(today).getTime() + MINUTE_MS,
-  );
+    return {
+      start: new Date(practiceMidnight(today - 1).getTime() + 17 * HOUR_MS),
+      stepMs: 30_000,
+    };
+  const midnight = practiceMidnight(today).getTime();
+  const morning = midnight + 7 * HOUR_MS;
+  if (asOf.getTime() >= morning + SESSION_MS) return { start: new Date(morning), stepMs: 30_000 };
+  if (asOf.getTime() >= midnight + SESSION_MS) return { start: new Date(midnight), stepMs: 30_000 };
+  return { start: new Date(midnight), stepMs: 0 };
 }
 /**
  * Sofia's two recent free-talk sessions with gentle corrections (Phase 11): Wednesday of the
@@ -130,7 +136,7 @@ export function recentDemoSessions(asOf: Date): DemoSession[] {
   const previousStart = new Date(
     practiceMidnight(mondayOf(practiceDay(asOf)) - 5).getTime() + 17 * HOUR_MS,
   );
-  const currentStart = currentWeekStart(asOf);
+  const current = currentWeekTiming(asOf);
   const minutes = (start: Date, count: number) => new Date(start.getTime() + count * MINUTE_MS);
   return [
     {
@@ -171,8 +177,9 @@ export function recentDemoSessions(asOf: Date): DemoSession[] {
       key: "current-week-rabbit",
       alias: "Sofia",
       avatarCode: "luna",
-      startedAt: currentStart,
-      endedAt: minutes(currentStart, 3),
+      startedAt: current.start,
+      endedAt: new Date(current.start.getTime() + (current.stepMs ? SESSION_MS : 0)),
+      turnStepMs: current.stepMs,
       completionXp: 0,
       turns: [
         { role: "avatar", content: "Tell me about an animal.", xpAwarded: 0 },
@@ -219,7 +226,7 @@ const vocabularyTerms: Record<string, string[]> = {
 };
 
 export function getDemoTurnTime(session: DemoSession, turnIndex: number): Date {
-  return new Date(session.startedAt.getTime() + turnIndex * 30_000);
+  return new Date(session.startedAt.getTime() + turnIndex * (session.turnStepMs ?? 30_000));
 }
 
 export function getDemoSessionXp(session: DemoSession): number {
