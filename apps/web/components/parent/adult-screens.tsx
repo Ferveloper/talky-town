@@ -1,22 +1,23 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type {
   ChildProfilesResponse,
   ChildProfileResponse,
+  LearningReportResponse,
   ProgressResponse,
 } from "@talkytown/shared";
 import { api, errorText } from "@/lib/api";
+import { learningLevelLabels } from "@/lib/adult-progress";
 import { VoicePreferences } from "./voice-preferences";
-import {
-  FallbackStateCard,
-  LoadingCard,
-  TalkyCard,
-  XpProgressBar,
-  StreakBadge,
-  RewardBadgeCard,
-} from "@/components/ui/talky";
-const proficiency = { starter: "Primeros pasos", explorer: "Explorador", hero: "Héroe" };
+import { FallbackStateCard, LoadingCard, TalkyCard, RewardBadgeCard } from "@/components/ui/talky";
+import { ProgressStatCards } from "./progress-stat-cards";
+import { WeeklySummary } from "./weekly-summary";
+import { MissionsProgress } from "./missions-progress";
+import { PracticedWords } from "./practiced-words";
+import { FrequentErrors } from "./frequent-errors";
+import { LatestBadges } from "./latest-badges";
+import { RecentActivity } from "./recent-activity";
 export function AdultDashboard() {
   const [items, setItems] =
     useState<{ profile: ChildProfileResponse; progress: ProgressResponse }[]>();
@@ -25,15 +26,14 @@ export function AdultDashboard() {
     setItems(undefined);
     setError("");
     void api<ChildProfilesResponse>("/child-profiles")
-      .then(async (profiles) => {
-        const loaded = [];
-        for (const profile of profiles.items)
-          loaded.push({
+      .then((profiles) =>
+        Promise.all(
+          profiles.items.map(async (profile) => ({
             profile,
             progress: await api<ProgressResponse>(`/child-profiles/${profile.id}/progress`),
-          });
-        return loaded;
-      })
+          })),
+        ),
+      )
       .then(setItems)
       .catch((e) => setError(errorText(e)));
   }
@@ -45,9 +45,14 @@ export function AdultDashboard() {
           <p className="eyebrow">Zona de adultos</p>
           <h1>Un vistazo a sus aventuras</h1>
         </div>
-        <Link href="/adult/ai-settings" className="talky-button secondary">
-          Configurar IA
-        </Link>
+        <div className="action-row compact">
+          <Link href="/adult/ai-settings" className="talky-button secondary">
+            Configurar IA
+          </Link>
+          <Link href="/safety" className="talky-button secondary">
+            Seguridad y privacidad
+          </Link>
+        </div>
       </div>
       <p>Perfiles y progreso compartidos de una demostración con datos ficticios.</p>
       <VoicePreferences />
@@ -96,7 +101,7 @@ export function AdultDashboard() {
                       <td>
                         <Link href={`/adult/profiles/${profile.id}`}>{profile.alias}</Link>
                       </td>
-                      <td>{proficiency[profile.learningLevel]}</td>
+                      <td>{learningLevelLabels[profile.learningLevel]}</td>
                       <td>{progress.gamificationLevel}</td>
                       <td>{progress.xpTotal}</td>
                       <td>{progress.streakDays} días</td>
@@ -119,6 +124,11 @@ export function AdultDashboard() {
 export function AdultProfileScreen({ profileId }: { profileId: string }) {
   const [data, setData] = useState<{ profile: ChildProfileResponse; progress: ProgressResponse }>();
   const [error, setError] = useState("");
+  const [weekStart, setWeekStart] = useState<string>();
+  const [report, setReport] = useState<LearningReportResponse>();
+  const [reportError, setReportError] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+  const reportRequest = useRef(0);
   function load() {
     setData(undefined);
     setError("");
@@ -129,7 +139,19 @@ export function AdultProfileScreen({ profileId }: { profileId: string }) {
       .then(([profile, progress]) => setData({ profile, progress }))
       .catch((e) => setError(errorText(e)));
   }
+  function loadReport() {
+    const request = ++reportRequest.current;
+    setReportBusy(true);
+    setReportError("");
+    void api<LearningReportResponse>(
+      `/child-profiles/${profileId}/learning-report${weekStart ? `?weekStart=${weekStart}` : ""}`,
+    )
+      .then((value) => request === reportRequest.current && setReport(value))
+      .catch((e) => request === reportRequest.current && setReportError(errorText(e)))
+      .finally(() => request === reportRequest.current && setReportBusy(false));
+  }
   useEffect(load, [profileId]);
+  useEffect(loadReport, [profileId, weekStart]);
   return (
     <>
       <Link className="back-link" href="/adult">
@@ -140,86 +162,59 @@ export function AdultProfileScreen({ profileId }: { profileId: string }) {
       ) : !data ? (
         <LoadingCard />
       ) : (
-        <>
-          <h1>Progreso de {data.profile.alias}</h1>
-          <p>Nivel de inglés: {proficiency[data.profile.learningLevel]} · Español → Inglés</p>
-          <TalkyCard>
-            <XpProgressBar progress={data.progress} />
-            <StreakBadge days={data.progress.streakDays} />
+        <div className="adult-profile">
+          <div className="page-title left">
+            <p className="eyebrow">Panel adulto</p>
+            <h1>Progreso de {data.profile.alias}</h1>
             <p>
-              {data.progress.completedSessions} conversaciones completadas ·{" "}
-              {data.progress.completedMissionCount} misiones distintas
-            </p>
-            <p>
-              Última práctica:{" "}
+              Español → Inglés · Última práctica:{" "}
               {data.progress.lastPracticedAt
                 ? new Date(data.progress.lastPracticedAt).toLocaleString("es-ES", {
                     timeZone: "Europe/Madrid",
                   })
                 : "Todavía no ha practicado"}
             </p>
-          </TalkyCard>
-          <h2 className="section-title">Insignias</h2>
+          </div>
+          <ProgressStatCards progress={data.progress} />
+          {reportError ? (
+            <FallbackStateCard text={reportError} retry={loadReport} busy={reportBusy} />
+          ) : !report ? (
+            <LoadingCard />
+          ) : (
+            <WeeklySummary week={report.week} busy={reportBusy} onNavigate={setWeekStart} />
+          )}
+          <div className="adult-grid">
+            <MissionsProgress
+              completedMissionCodes={data.progress.completedMissionCodes}
+              age={data.profile.age}
+            />
+            <PracticedWords vocabulary={data.progress.vocabulary} />
+          </div>
+          {report && <FrequentErrors errors={report.frequentErrors} />}
+          {report && (
+            <LatestBadges badges={report.latestBadges} catalog={data.progress.badgeCatalog} />
+          )}
+          <div className="adult-grid">
+            <RecentActivity
+              profileId={profileId}
+              items={data.progress.recentSessions.slice(0, 5)}
+            />
+            <div className="adult-actions">
+              <Link className="talky-button" href="/adult/ai-settings">
+                Configurar IA
+              </Link>
+              <Link className="talky-button secondary" href="/safety">
+                Seguridad y privacidad
+              </Link>
+            </div>
+          </div>
+          <h2 className="section-title">Todas las insignias</h2>
           <div className="card-grid">
             {data.progress.badgeCatalog.map((badge) => (
               <RewardBadgeCard key={badge.code} badge={badge} />
             ))}
           </div>
-          <h2 className="section-title">Vocabulario del perfil</h2>
-          <TalkyCard>
-            {data.progress.vocabulary.length ? (
-              <div className="table-scroll">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Palabra</th>
-                      <th>Prácticas</th>
-                      <th>Usos correctos</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.progress.vocabulary.map((word) => (
-                      <tr key={word.id}>
-                        <td lang="en">{word.term}</td>
-                        <td>{word.practiceCount}</td>
-                        <td>{word.successfulUseCount}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p>Aún no hay vocabulario guardado.</p>
-            )}
-          </TalkyCard>
-          <h2 className="section-title">Diez conversaciones recientes</h2>
-          <TalkyCard>
-            {data.progress.recentSessions.length ? (
-              data.progress.recentSessions.map((session) => (
-                <p key={session.id}>
-                  <Link href={`/child/${profileId}/sessions/${session.id}/summary`}>
-                    {session.missionCode || "Conversación libre"} · {session.status} ·{" "}
-                    {session.xpEarned} XP
-                  </Link>
-                  {session.status === "active" && (
-                    <>
-                      {" "}
-                      ·{" "}
-                      <Link href={`/child/${profileId}/sessions/${session.id}`}>
-                        Abrir para terminar
-                      </Link>
-                    </>
-                  )}
-                </p>
-              ))
-            ) : (
-              <p>No hay conversaciones todavía.</p>
-            )}
-            <small>
-              El backend devuelve hasta diez sesiones. Puedes abrir otras si conoces su enlace.
-            </small>
-          </TalkyCard>
-        </>
+        </div>
       )}
     </>
   );
