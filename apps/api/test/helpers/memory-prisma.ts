@@ -135,6 +135,7 @@ export function memoryPrisma() {
   };
   function matches(row: Row, where: Row = {}): boolean {
     return Object.entries(where).every(([key, expected]) => {
+      if (key === "OR") return (expected as Row[]).some((rule) => matches(row, rule));
       const value = row[key];
       if (expected && typeof expected === "object" && !(expected instanceof Date)) {
         const rule = expected as Row;

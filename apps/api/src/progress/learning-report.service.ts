@@ -36,7 +36,7 @@ export class LearningReportService {
           where: { childProfileId: childId, createdAt: inWeek },
         });
         const sessions = await db.conversationSession.findMany({
-          where: { childProfileId: childId },
+          where: { childProfileId: childId, OR: [{ startedAt: inWeek }, { endedAt: inWeek }] },
           select: {
             mode: true,
             status: true,
