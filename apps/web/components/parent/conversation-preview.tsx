@@ -9,7 +9,7 @@ import { FallbackStateCard, TalkyCard } from "@/components/ui/talky";
  * The adult reads the child's conversation only on demand: nothing is requested
  * until the block is opened (Phase 11, ADR 0019).
  */
-export function ConversationPreview({ sessionId }: { sessionId: string }) {
+export function ConversationPreview({ sessionId, alias }: { sessionId: string; alias: string }) {
   const panel = useId();
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
@@ -87,7 +87,7 @@ export function ConversationPreview({ sessionId }: { sessionId: string }) {
                 {turns.map((turn) => (
                   <li key={turn.id} className={`bubble ${turn.role}`}>
                     <span className="bubble-author">
-                      {turn.role === "child" ? "Niño" : "Acompañante"}
+                      {turn.role === "child" ? alias : "Acompañante"}
                     </span>
                     <p lang="en">{turn.content}</p>
                     {turn.correction.needed && turn.correction.corrected && (

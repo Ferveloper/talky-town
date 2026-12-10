@@ -50,7 +50,7 @@ export function AdultSessionScreen({
             <h1>Sesión de {data.profile.alias}</h1>
           </div>
           <AdultSessionSummary summary={data.summary} />
-          <ConversationPreview sessionId={sessionId} />
+          <ConversationPreview sessionId={sessionId} alias={data.profile.alias} />
         </>
       )}
     </div>

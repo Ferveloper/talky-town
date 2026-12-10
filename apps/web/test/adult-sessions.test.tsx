@@ -109,7 +109,7 @@ describe("ConversationPreview", () => {
             items: [turn("t1", "Hello!"), turn("t2", "I likes cats", "child")],
             nextCursor: "t2",
           }) as typeof api);
-    render(<ConversationPreview sessionId="s1" />);
+    render(<ConversationPreview sessionId="s1" alias="Sofía" />);
     const toggle = screen.getByRole("button", { name: "Ver conversación" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(vi.mocked(api)).not.toHaveBeenCalled();
@@ -117,6 +117,9 @@ describe("ConversationPreview", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(await screen.findByText("I likes cats")).toBeVisible();
+    // The child's turns carry the profile alias, never a gendered label.
+    expect(screen.getByText("Sofía", { selector: ".bubble-author" })).toBeVisible();
+    expect(screen.queryByText("Niño")).toBeNull();
     expect(screen.getByText(/conversación del niño/)).toBeVisible();
     expect(vi.mocked(api)).toHaveBeenCalledWith("/conversations/sessions/s1/turns?limit=50");
     fireEvent.click(screen.getByRole("button", { name: "Cargar más" }));
@@ -130,7 +133,7 @@ describe("ConversationPreview", () => {
   });
   it("shows a calm message without text on 409 SAFETY_REVIEW_REQUIRED", async () => {
     vi.mocked(api).mockRejectedValue(new ApiError(409, { code: "SAFETY_REVIEW_REQUIRED" }));
-    render(<ConversationPreview sessionId="s1" />);
+    render(<ConversationPreview sessionId="s1" alias="Sofía" />);
     fireEvent.click(screen.getByRole("button", { name: "Ver conversación" }));
     expect(await screen.findByText(/necesita revisión de un administrador/)).toBeVisible();
     expect(screen.queryByRole("list", { name: "Mensajes de la conversación" })).toBeNull();
@@ -138,7 +141,7 @@ describe("ConversationPreview", () => {
   });
   it("shows a retry for other errors", async () => {
     vi.mocked(api).mockRejectedValue(new ApiError(503, { code: "BACKEND_UNAVAILABLE" }));
-    render(<ConversationPreview sessionId="s1" />);
+    render(<ConversationPreview sessionId="s1" alias="Sofía" />);
     fireEvent.click(screen.getByRole("button", { name: "Ver conversación" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/No podemos conectar/);
   });
