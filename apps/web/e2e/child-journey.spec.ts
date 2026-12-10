@@ -95,7 +95,9 @@ test("real demo → fresh profile → Animal Adventure → 45 XP → summary/pro
   await expect(profileLink.locator("xpath=../..")).toContainText("45");
   await profileLink.click();
   await expect(page.locator(".xp-block")).toContainText("45 XP");
-  await expect(page.getByText("Nivel de inglés: Primeros pasos", { exact: false })).toBeVisible();
+  await expect(page.locator(".stat", { hasText: "Nivel de inglés" })).toContainText(
+    "Primeros pasos",
+  );
   await page.screenshot({
     path: `test-results/earned-adult-${test.info().project.name}.png`,
     fullPage: true,
