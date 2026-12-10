@@ -9,15 +9,18 @@ export function MissionsProgress({
   completedMissionCodes: string[];
   age: number;
 }) {
-  const completed = new Set(completedMissionCodes).size;
-  const available = missionsForAge(age).length;
+  const available = missionsForAge(age);
+  // Only missions the profile can play count, so N never exceeds M.
+  const completed = new Set(
+    completedMissionCodes.filter((code) => available.some((mission) => mission.code === code)),
+  ).size;
   return (
     <TalkyCard className="adult-card missions-progress">
       <h2>
         <Flag size={22} aria-hidden /> Misiones completadas
       </h2>
       <p className="big-count">
-        <strong>{completed}</strong> de {available}
+        <strong>{completed}</strong> de {available.length}
         <span className="sr-only"> misiones de su edad</span>
       </p>
       <p className="muted">Misiones distintas disponibles para su edad.</p>

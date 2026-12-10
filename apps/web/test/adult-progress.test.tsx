@@ -118,6 +118,23 @@ describe("MissionsProgress", () => {
     expect(screen.getByText("2", { selector: "strong" })).toBeVisible();
     expect(screen.getByText(/de 3/)).toBeVisible();
   });
+  it("ignores completed codes outside the age window, so N never exceeds M", () => {
+    // A 5-year-old can play two missions; ice-cream-shop (8-12) and unknown codes do not count.
+    render(
+      <MissionsProgress
+        age={5}
+        completedMissionCodes={[
+          "meet-a-new-friend",
+          "animal-adventure",
+          "ice-cream-shop",
+          "space-explorer",
+          "retired-mission",
+        ]}
+      />,
+    );
+    expect(screen.getByText("2", { selector: "strong" })).toBeVisible();
+    expect(screen.getByText(/de 2/)).toBeVisible();
+  });
   it("uses the age window: a 5-year-old has two missions", () => {
     render(<MissionsProgress age={5} completedMissionCodes={[]} />);
     expect(screen.getByText("0", { selector: "strong" })).toBeVisible();
