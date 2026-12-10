@@ -1697,3 +1697,11 @@ progress::-moz-progress-bar {
     width: 100%;
   }
 }
+.adult-stats .stat svg {
+  display: block;
+  margin: 0 auto 6px;
+}
+.adult-level .xp-block {
+  max-width: none;
+  margin: 0;
+}
