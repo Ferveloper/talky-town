@@ -113,12 +113,17 @@ const plurals: Record<string, string> = {
   spaceships: "spaceship",
   astronauts: "astronaut",
 };
-export function learningText(text: string): string {
+/** Lower-case Latin words without punctuation or digits; plurals are kept as written. */
+export function learningWords(text: string): string[] {
   return normalizeVocabularyTerm(text)
     .replace(/[^a-z ]/g, " ")
-    .replace(/\b[a-z]+\b/g, (word) => plurals[word] ?? word)
-    .replace(/\s+/g, " ")
-    .trim();
+    .split(" ")
+    .filter(Boolean);
+}
+export function learningText(text: string): string {
+  return learningWords(text)
+    .map((word) => plurals[word] ?? word)
+    .join(" ");
 }
 export function practicedTerms(text: string): string[] {
   const words = ` ${learningText(text)} `;

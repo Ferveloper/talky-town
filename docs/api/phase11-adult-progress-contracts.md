@@ -37,11 +37,18 @@ otherwise `400 INVALID_WEEK_START`. Without it the current week is used.
 
 ### Correction patterns
 
-`correctionPattern(original, corrected)` tokenizes both texts into words with the
-`learningText` normalization, removes the common prefix and suffix and returns the
-differing span. If one side is empty it widens by one neighbouring word on both sides. If
-either side is longer than four words it returns null and the correction is discarded.
-Only child turns whose correction passes `genuineCorrection()` are used.
+`correctionPattern(original, corrected)` (`apps/api/src/progress/correction-pattern.ts`)
+tokenizes both texts with `learningWords()`, the normalization behind `learningText`
+(NFKC, lower case, letters only) without its plural folding, so "cat → cats" stays a
+visible pattern. It removes the common prefix and suffix and returns the differing span.
+If one side is empty it widens by one neighbouring word on both sides ("I like cat" →
+"like cat / like a cat"). If no word differs, or either side is longer than four words,
+it returns null and the correction is discarded. Two distant fixes in one sentence
+therefore usually produce no pattern.
+Only child turns whose correction passes `genuineCorrection()` are used. The 30-day
+window has no upper bound because turn timestamps can sit a few milliseconds after the
+clock. Patterns are screened before the top three are taken, so an unsafe pattern does
+not hide a safe fourth one.
 
 ## `GET /child-profiles/:id/sessions?cursor&limit`
 

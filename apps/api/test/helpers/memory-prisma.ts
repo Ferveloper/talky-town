@@ -139,11 +139,12 @@ export function memoryPrisma() {
       if (expected && typeof expected === "object" && !(expected instanceof Date)) {
         const rule = expected as Row;
         if ("in" in rule) return (rule.in as unknown[]).includes(value);
-        if ("lte" in rule || "gte" in rule || "gt" in rule)
+        if ("lte" in rule || "gte" in rule || "gt" in rule || "lt" in rule)
           return (
             (!("lte" in rule) || Number(value) <= Number(rule.lte)) &&
             (!("gte" in rule) || Number(value) >= Number(rule.gte)) &&
-            (!("gt" in rule) || Number(value) > Number(rule.gt))
+            (!("gt" in rule) || Number(value) > Number(rule.gt)) &&
+            (!("lt" in rule) || Number(value) < Number(rule.lt))
           );
         if ("startsWith" in rule) return String(value).startsWith(String(rule.startsWith));
         if (key.includes("_") && value === undefined) return matches(row, rule);
