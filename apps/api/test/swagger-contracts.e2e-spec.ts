@@ -55,6 +55,7 @@ describe("final Phase 7 OpenAPI document", () => {
       ["/child-profiles/{id}/missions", "get", ["200"]],
       ["/child-profiles/{id}/progress", "get", ["200"]],
       ["/child-profiles/{id}/learning-report", "get", ["200"]],
+      ["/child-profiles/{id}/sessions", "get", ["200"]],
       ["/avatars", "get", ["200"]],
       ["/conversations/sessions", "post", ["200", "201"]],
       ["/conversations/sessions/{id}", "get", ["200"]],
@@ -119,7 +120,7 @@ describe("final Phase 7 OpenAPI document", () => {
     });
   });
 
-  it("documents the Phase 11 learning report without turn text", () => {
+  it("documents the Phase 11 learning report and session list without turn text", () => {
     expect(response("/child-profiles/{id}/learning-report", "get", "200")).toEqual({
       $ref: "#/components/schemas/ApiLearningReport",
     });
@@ -151,6 +152,20 @@ describe("final Phase 7 OpenAPI document", () => {
       ["count", "explanation", "from", "lastSeenAt", "to"].sort(),
     );
     expect([...(error.required ?? [])].sort()).toEqual(["count", "from", "lastSeenAt", "to"]);
+    expect(response("/child-profiles/{id}/sessions", "get", "200")).toEqual({
+      $ref: "#/components/schemas/ApiSessionList",
+    });
+    fields(component("ApiSessionList"), ["items", "nextCursor"]);
+    fields(component("ApiSessionListItem"), [
+      "id",
+      "mode",
+      "missionCode",
+      "status",
+      "missionProgress",
+      "xpEarned",
+      "startedAt",
+      "endedAt",
+    ]);
   });
 
   it("documents every progress field, level constraint and nullable badge timestamp", () => {
