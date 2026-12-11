@@ -140,6 +140,33 @@ describe("complete Phase 4 HTTP slice", () => {
       .expect(200);
     expect(next.body.items).toHaveLength(5);
   });
+  it("rejects invalid turn pagination with VALIDATION_ERROR", async () => {
+    const id = (await start("free-talk").expect(201)).body.session.id;
+    for (const query of ["limit=0", "limit=101", "limit=abc", "limit=1.5", "cursor="])
+      await request(api())
+        .get(`/conversations/sessions/${id}/turns?${query}`)
+        .auth(token, { type: "bearer" })
+        .expect(400)
+        .expect((response) => expect(response.body.code).toBe("VALIDATION_ERROR"));
+    await request(api())
+      .get(`/conversations/sessions/${id}/turns?cursor=${"c".repeat(201)}`)
+      .auth(token, { type: "bearer" })
+      .expect(400);
+  });
+  it("rejects invalid or overposted active-provider bodies and keeps the active provider", async () => {
+    for (const payload of [{}, { providerType: "gpt" }, { providerType: "mock", apiKey: "x" }])
+      await request(api())
+        .put("/ai-providers/active")
+        .auth(token, { type: "bearer" })
+        .send(payload)
+        .expect(400)
+        .expect((response) => expect(response.body.code).toBe("VALIDATION_ERROR"));
+    const providers = await request(api())
+      .get("/ai-providers")
+      .auth(token, { type: "bearer" })
+      .expect(200);
+    expect(JSON.stringify(providers.body)).not.toContain("gpt");
+  });
   it("blocks unsafe raw input before provider/persistence, including retry", async () => {
     const id = (await start().expect(201)).body.session.id;
     const mock = vi.spyOn(fixture.app.get(MockAiProvider), "generateConversationReply");
