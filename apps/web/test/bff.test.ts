@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+const none = { params: Promise.resolve({}) };
 const state = vi.hoisted(() => ({ token: "test-token" as string | undefined }));
 vi.mock("next/headers", () => ({
   cookies: () => ({ get: () => (state.token ? { value: state.token } : undefined) }),
@@ -51,7 +52,7 @@ describe("actual BFF Route Handlers", () => {
         user: { id: "adult", role: "adult" },
       }),
     );
-    const response = await login(request());
+    const response = await login(request(), none);
     expect(await response.json()).toEqual({
       user: { id: "adult", role: "adult" },
       expiresIn: 7200,
@@ -68,7 +69,7 @@ describe("actual BFF Route Handlers", () => {
     vi.mocked(fetch).mockResolvedValue(
       Response.json({ accessToken: "secret", expiresIn: 7200, user: { id: "adult" } }),
     );
-    const response = await login(request("/api/auth/demo", { origin: "https://talky.test" }));
+    const response = await login(request("/api/auth/demo", { origin: "https://talky.test" }), none);
     expect(response.headers.get("set-cookie")).toContain("Secure");
     expect(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).not.toHaveProperty("Authorization");
   });
@@ -77,28 +78,37 @@ describe("actual BFF Route Handlers", () => {
     ["http://localhost:3000", "", "application/json", 403],
     ["http://localhost:3000", "1", "text/plain", 415],
   ])("rejects invalid transport %s %s %s", async (origin, header, type, status) => {
-    expect((await login(request("/api/auth/demo", { origin, header, type }))).status).toBe(status);
+    expect((await login(request("/api/auth/demo", { origin, header, type }), none)).status).toBe(
+      status,
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
   it("rejects required empty body, malformed JSON and oversized body", async () => {
     for (const body of [undefined, "{", "null", "[]", "x".repeat(17000)])
       expect(
-        (await message(request("/api/messages", { body }), { params: { sessionId: "session" } }))
-          .status,
+        (
+          await message(request("/api/messages", { body }), {
+            params: Promise.resolve({ sessionId: "session" }),
+          })
+        ).status,
       ).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
   });
   it("supports bodyless end, provider test, and logout", async () => {
-    expect((await end(request(), { params: { sessionId: "opaque-session" } })).status).toBe(200);
-    expect((await testProvider(request(), { params: { providerType: "mock" } })).status).toBe(200);
+    expect(
+      (await end(request(), { params: Promise.resolve({ sessionId: "opaque-session" }) })).status,
+    ).toBe(200);
+    expect(
+      (await testProvider(request(), { params: Promise.resolve({ providerType: "mock" }) })).status,
+    ).toBe(200);
     expect(vi.mocked(fetch).mock.calls.every((call) => call[1]?.body === undefined)).toBe(true);
-    const response = await logout(request());
+    const response = await logout(request(), none);
     expect(response.headers.get("set-cookie")).toContain("Max-Age=0");
     expect(fetch).toHaveBeenCalledTimes(2);
   });
   it("rejects missing auth and clears a rejected token; sanitizes backend errors", async () => {
     state.token = undefined;
-    let response = await profiles(request("/api/child-profiles", { method: "GET" }));
+    let response = await profiles(request("/api/child-profiles", { method: "GET" }), none);
     expect(response.status).toBe(401);
     expect(response.headers.get("set-cookie")).toContain("Max-Age=0");
     expect(fetch).not.toHaveBeenCalled();
@@ -106,24 +116,28 @@ describe("actual BFF Route Handlers", () => {
     vi.mocked(fetch).mockResolvedValue(
       Response.json({ code: "UNAUTHORIZED", raw: "private" }, { status: 401 }),
     );
-    response = await profiles(request("/api/child-profiles", { method: "GET" }));
+    response = await profiles(request("/api/child-profiles", { method: "GET" }), none);
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ code: "UNAUTHORIZED" });
     expect(response.headers.get("set-cookie")).toContain("Max-Age=0");
   });
   it("forwards immutable UUID/body, encoded session and only allowed pagination params", async () => {
     const body = JSON.stringify({ requestId: "uuid", message: "dog", inputMode: "text" });
-    await message(request("/api/message", { body }), { params: { sessionId: "a/b" } });
+    await message(request("/api/message", { body }), {
+      params: Promise.resolve({ sessionId: "a/b" }),
+    });
     expect(vi.mocked(fetch).mock.calls[0]?.[0]).toContain("a%2Fb/messages");
     expect(vi.mocked(fetch).mock.calls[0]?.[1]?.body).toBe(body);
     await turns(
       request("/api/turns?cursor=turn&limit=50&url=https://evil.test", { method: "GET" }),
-      { params: { sessionId: "s" } },
+      { params: Promise.resolve({ sessionId: "s" }) },
     );
     expect(vi.mocked(fetch).mock.calls[1]?.[0]).toMatch(/turns\?cursor=turn&limit=50$/);
   });
   it("proxies the read-only session summary with the adult token and encoded id", async () => {
-    await summary(request("/api/summary", { method: "GET" }), { params: { sessionId: "a/b" } });
+    await summary(request("/api/summary", { method: "GET" }), {
+      params: Promise.resolve({ sessionId: "a/b" }),
+    });
     const [url, init] = vi.mocked(fetch).mock.calls[0]!;
     expect(url).toMatch(/\/conversations\/sessions\/a%2Fb\/summary$/);
     expect(init).toMatchObject({
@@ -131,7 +145,7 @@ describe("actual BFF Route Handlers", () => {
       headers: { Authorization: "Bearer test-token" },
     });
     state.token = undefined;
-    expect((await summary(request("/api/summary", { method: "GET" }))).status).toBe(401);
+    expect((await summary(request("/api/summary", { method: "GET" }), none)).status).toBe(401);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
   it("proxies the learning report with only weekStart, the encoded profile and the adult token", async () => {
@@ -139,20 +153,20 @@ describe("actual BFF Route Handlers", () => {
       request("/api/report?weekStart=2026-12-07&limit=9&url=https://evil.test", {
         method: "GET",
       }),
-      { params: { profileId: "a/b" } },
+      { params: Promise.resolve({ profileId: "a/b" }) },
     );
     const [url, init] = vi.mocked(fetch).mock.calls[0]!;
     expect(url).toMatch(/\/child-profiles\/a%2Fb\/learning-report\?weekStart=2026-12-07$/);
     expect(init).toMatchObject({ method: "GET", headers: { Authorization: "Bearer test-token" } });
     await learningReport(request("/api/report", { method: "GET" }), {
-      params: { profileId: "p" },
+      params: Promise.resolve({ profileId: "p" }),
     });
     expect(vi.mocked(fetch).mock.calls[1]?.[0]).toMatch(/\/child-profiles\/p\/learning-report$/);
     state.token = undefined;
     expect(
       (
         await learningReport(request("/api/report", { method: "GET" }), {
-          params: { profileId: "p" },
+          params: Promise.resolve({ profileId: "p" }),
         })
       ).status,
     ).toBe(401);
@@ -163,7 +177,7 @@ describe("actual BFF Route Handlers", () => {
       request("/api/sessions?cursor=s1&limit=20&weekStart=x&url=https://evil.test", {
         method: "GET",
       }),
-      { params: { profileId: "a/b" } },
+      { params: Promise.resolve({ profileId: "a/b" }) },
     );
     const [url, init] = vi.mocked(fetch).mock.calls[0]!;
     expect(url).toMatch(/\/child-profiles\/a%2Fb\/sessions\?cursor=s1&limit=20$/);
@@ -172,7 +186,7 @@ describe("actual BFF Route Handlers", () => {
       Response.json({ code: "INVALID_CURSOR", raw: "private" }, { status: 400 }),
     );
     const response = await profileSessions(request("/api/sessions?cursor=zz", { method: "GET" }), {
-      params: { profileId: "p" },
+      params: Promise.resolve({ profileId: "p" }),
     });
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ code: "INVALID_CURSOR" });
@@ -181,14 +195,14 @@ describe("actual BFF Route Handlers", () => {
     expect(
       (
         await profileSessions(request("/api/sessions", { method: "GET" }), {
-          params: { profileId: "p" },
+          params: Promise.resolve({ profileId: "p" }),
         })
       ).status,
     ).toBe(401);
   });
   it("returns controlled no-store failures without rejected text", async () => {
     vi.mocked(fetch).mockRejectedValue(new Error("private provider content"));
-    const response = await profiles(request("/api/child-profiles", { method: "GET" }));
+    const response = await profiles(request("/api/child-profiles", { method: "GET" }), none);
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ code: "BACKEND_UNAVAILABLE" });
     expect(response.headers.get("cache-control")).toContain("no-store");
@@ -201,12 +215,12 @@ describe("actual BFF Route Handlers", () => {
           init?.signal?.addEventListener("abort", () => reject(new Error("abort"))),
         ),
     );
-    const response = await end(request(), { params: { sessionId: "session" } });
+    const response = await end(request(), { params: Promise.resolve({ sessionId: "session" }) });
     expect(response.status).toBe(504);
     expect(await response.json()).toEqual({ code: "BACKEND_TIMEOUT" });
   });
   it("passes server speech audio through without caching and keeps JSON errors", async () => {
-    const context = { params: { sessionId: "s/1", turnId: "t 1" } };
+    const context = { params: Promise.resolve({ sessionId: "s/1", turnId: "t 1" }) };
     vi.mocked(fetch).mockResolvedValueOnce(
       new Response(new Uint8Array([82, 73, 70, 70]), {
         headers: { "Content-Type": "audio/wav" },
@@ -263,7 +277,7 @@ describe("actual BFF Route Handlers", () => {
         },
         body: JSON.stringify({ provider: "kokoro" }),
       }),
-      { params: { sessionId: "s", turnId: "t" } },
+      { params: Promise.resolve({ sessionId: "s", turnId: "t" }) },
     );
     await vi.waitFor(() => expect(upstream).toBeDefined());
     expect(upstream?.aborted).toBe(false);
@@ -275,7 +289,10 @@ describe("actual BFF Route Handlers", () => {
   });
   it("proxies the read-only speech provider list", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({ items: [] }));
-    const response = await speechProviders(request("/api/speech/providers", { method: "GET" }));
+    const response = await speechProviders(
+      request("/api/speech/providers", { method: "GET" }),
+      none,
+    );
     expect(await response.json()).toEqual({ items: [] });
     expect(vi.mocked(fetch).mock.calls[0]?.[0]).toMatch(/\/speech\/providers$/);
   });
