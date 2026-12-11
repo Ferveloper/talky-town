@@ -9,6 +9,7 @@
     "start": "dotenv -e ../../.env -e ../../.env.example -- node ../../scripts/start-web.mjs",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
+    "@vitest/coverage-v8": "^2.1.8",
     "autoprefixer": "^10.4.20",
     "jsdom": "^25",
     "postcss": "^8.4.49",
