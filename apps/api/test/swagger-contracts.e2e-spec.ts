@@ -54,6 +54,8 @@ describe("final Phase 7 OpenAPI document", () => {
       ["/child-profiles/{id}", "get", ["200"]],
       ["/child-profiles/{id}/missions", "get", ["200"]],
       ["/child-profiles/{id}/progress", "get", ["200"]],
+      ["/child-profiles/{id}/learning-report", "get", ["200"]],
+      ["/child-profiles/{id}/sessions", "get", ["200"]],
       ["/avatars", "get", ["200"]],
       ["/conversations/sessions", "post", ["200", "201"]],
       ["/conversations/sessions/{id}", "get", ["200"]],
@@ -116,6 +118,54 @@ describe("final Phase 7 OpenAPI document", () => {
       },
       required: ["items"],
     });
+  });
+
+  it("documents the Phase 11 learning report and session list without turn text", () => {
+    expect(response("/child-profiles/{id}/learning-report", "get", "200")).toEqual({
+      $ref: "#/components/schemas/ApiLearningReport",
+    });
+    expect(response("/child-profiles/{id}/learning-report", "get", "400")).toEqual({
+      $ref: "#/components/schemas/ApiError",
+    });
+    fields(component("ApiLearningReport"), ["week", "frequentErrors", "latestBadges"]);
+    const week = component("ApiLearningReportWeek");
+    fields(week, [
+      "weekStart",
+      "from",
+      "to",
+      "timezone",
+      "previousWeekStart",
+      "nextWeekStart",
+      "practiceDays",
+      "sessions",
+      "completedSessions",
+      "xp",
+      "missionsCompleted",
+      "newWords",
+      "newWordCount",
+    ]);
+    expect(week.properties?.timezone).toMatchObject({ enum: ["Europe/Madrid"] });
+    expect(week.properties?.nextWeekStart).toMatchObject({ format: "date", nullable: true });
+    expect(week.properties?.practiceDays).toMatchObject({ minItems: 7, maxItems: 7 });
+    const error = component("ApiFrequentError");
+    expect(Object.keys(error.properties ?? {}).sort()).toEqual(
+      ["count", "explanation", "from", "lastSeenAt", "to"].sort(),
+    );
+    expect([...(error.required ?? [])].sort()).toEqual(["count", "from", "lastSeenAt", "to"]);
+    expect(response("/child-profiles/{id}/sessions", "get", "200")).toEqual({
+      $ref: "#/components/schemas/ApiSessionList",
+    });
+    fields(component("ApiSessionList"), ["items", "nextCursor"]);
+    fields(component("ApiSessionListItem"), [
+      "id",
+      "mode",
+      "missionCode",
+      "status",
+      "missionProgress",
+      "xpEarned",
+      "startedAt",
+      "endedAt",
+    ]);
   });
 
   it("documents every progress field, level constraint and nullable badge timestamp", () => {

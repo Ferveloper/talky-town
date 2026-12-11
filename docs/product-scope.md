@@ -644,7 +644,7 @@ El sistema debe asignar XP e insignias básicas.
 
 ### RF-014 Progreso
 
-El adulto debe poder consultar el progreso del perfil infantil.
+El adulto debe poder consultar el progreso del perfil infantil: totales, resumen semanal, errores frecuentes y actividad reciente, sin ver las conversaciones salvo que las abra de forma explícita.
 
 ### RF-015 Proveedores IA
 
@@ -868,3 +868,9 @@ integration and deduplication of reward celebrations.
 Level 1 adds native browser STT/TTS, explicit review/confirmation, manual safe avatar playback, actual listening/speaking states, controlled failures and complete text fallback. Local-only capability verification is mandatory; informed browser-service selection is ephemeral and adult-facing. English en-US and explicit Spanish es-ES recognition are independent. No speech-to-speech AI, pronunciation scoring, voice reward bonus, audio storage, Prisma changes or model/cloud dependency. Level 2 is deferred until Level 1 acceptance and separate authorization. See the Phase 9 implementation report for actual validation status.
 
 Level 2 adds optional server avatar voices (Kokoro and Pocket TTS locally, Microsoft Edge online by explicit adult choice) through a separate Python sidecar, with local fallbacks and no storage. Out of scope: cloud STT, speech-to-speech, streaming, cloning, autoplay and pronunciation scoring.
+
+## Phase 11 implemented scope
+
+The adult understands what the child practised. The profile panel adds a weekly summary (natural Monday–Sunday week in Europe/Madrid, previous/next week navigation), practised words, «N de M misiones», the latest badges, recent activity and an «Área de mejora» card with aggregated correction patterns from the last 30 days («likes → like ×3» plus explanation). A paginated session list and a session view show the educational summary; the conversation is hidden and loads only when the adult presses «Ver conversación», behind the existing historical safety guard. Two read endpoints (`GET /child-profiles/:id/learning-report` and `GET /child-profiles/:id/sessions`) derive everything from existing data, with no Prisma migration. The Mock now corrects the common mistakes the patterns need and the demo seed gives Sofia corrected turns in the current and previous week.
+
+Deliberately out of scope: a weekly goal or target (the mockup's «Objetivo semanal 3 de 5» was dropped to avoid pressure on children), comparisons between children, charts or trends beyond the weekly dots, exports, notifications, advanced analytics, private visitor accounts and any display of full child sentences in the summary. See [ADR 0019](architecture/adr/0019-adult-learning-report.md) and the [Phase 11 contracts](api/phase11-adult-progress-contracts.md).

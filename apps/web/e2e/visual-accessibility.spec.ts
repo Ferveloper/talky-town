@@ -51,7 +51,17 @@ test("local assets, responsive screens, keyboard access and reduced motion", asy
   await expect(page.getByRole("heading", { name: "Progreso por perfil" })).toBeVisible();
   await capture(page, "adult");
   await page.goto(`/adult/profiles/${profile}`);
+  await expect(page.getByRole("heading", { name: "Resumen semanal" })).toBeVisible();
   await capture(page, "adult-profile");
+  await page.goto(`/adult/profiles/${profile}/sessions`);
+  await expect(page.getByRole("list", { name: "Sesiones" })).toBeVisible();
+  await capture(page, "adult-sessions");
+  await page.getByRole("list", { name: "Sesiones" }).getByRole("link").first().click();
+  await expect(page.getByRole("button", { name: "Ver conversación" })).toBeVisible();
+  await capture(page, "adult-session");
+  await page.getByRole("button", { name: "Ver conversación" }).click();
+  await expect(page.getByRole("list", { name: "Mensajes de la conversación" })).toBeVisible();
+  await capture(page, "adult-session-conversation");
   await page.goto("/adult/ai-settings");
   await expect(
     page.getByRole("heading", { name: "Proveedor para conversaciones nuevas" }),

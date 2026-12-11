@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { missionCatalog } from "@talkytown/shared";
-import { MockAiProvider, type ConversationRequest } from "./index";
+import {
+  MockAiProvider,
+  mockCorrection,
+  validateAiResponse,
+  type ConversationRequest,
+} from "./index";
 describe("MockAiProvider", () => {
   it.each(["What is your name?", "My mother uses a phone", "Can you address this question?"])(
     "allows educational language: %s",
@@ -143,5 +148,85 @@ describe("MockAiProvider", () => {
       });
       expect(response.reply).toBe("Nice practice! What animal do you like?");
     });
+  });
+});
+describe("mockCorrection", () => {
+  const correct = (message: string, ageBand: "5-7" | "8-10" | "11-12" = "8-10") =>
+    mockCorrection(message, ageBand);
+  it.each([
+    ["I has a dog", "I have a dog", 'Use "have" with "I".'],
+    ["I want a apple", "I want an apple", 'Use "an" before a vowel sound.'],
+    ["A elephant is big", "An elephant is big", 'Use "an" before a vowel sound.'],
+    ["She like cats", "She likes cats", 'Use "likes" with he, she and it.'],
+    ["I think she like cats", "I think she likes cats", 'Use "likes" with he, she and it.'],
+    [
+      "My cat is cute and it like milk.",
+      "My cat is cute and it likes milk.",
+      'Use "likes" with he, she and it.',
+    ],
+    ["It like fish.", "It likes fish.", 'Use "likes" with he, she and it.'],
+    ["I want a ice cream", "I want an ice cream", 'Use "an" before a vowel sound.'],
+    ["A owl and a egg", "An owl and an egg", 'Use "an" before a vowel sound.'],
+    [
+      "he like pizza and it like milk",
+      "he likes pizza and it likes milk",
+      'Use "likes" with he, she and it.',
+    ],
+  ])("corrects %s", (message, corrected, explanation) => {
+    expect(correct(message)).toEqual({ needed: true, original: message, corrected, explanation });
+  });
+  it("applies every rule and explains the first one in rule order", () => {
+    expect(correct("I has a elephant and she like it. I likes it!")).toEqual({
+      needed: true,
+      original: "I has a elephant and she like it. I likes it!",
+      corrected: "I have an elephant and she likes it. I like it!",
+      explanation: 'Use "like" with "I".',
+    });
+    expect(correct("I has a apple", "5-7")).toMatchObject({
+      corrected: "I have an apple",
+      explanation: 'Say "I have".',
+    });
+    expect(correct("a owl", "5-7")).toMatchObject({ explanation: 'Say "an apple".' });
+    expect(correct("he like dogs", "5-7")).toMatchObject({ explanation: 'Say "she likes".' });
+  });
+  it.each([
+    "I have a dog",
+    "I like a unicorn",
+    "a useful toy",
+    "I want a banana",
+    "Voy a ir al parque",
+    "Voy a escuchar música",
+    "Vamos a usar el lápiz",
+    "The letter a is easy",
+    "She likes cats",
+    "Does it like fish?",
+    "Doesn't she like cats?",
+    "Why does he like dogs?",
+    "Will she like it?",
+    "Would he like an apple?",
+    "I want it to like me",
+    "I like it like this",
+    "I don't know if they like it",
+    "I liked it",
+    "an apple",
+    "Has he got a cat?",
+  ])("leaves correct or out-of-scope text alone: %s", (message) => {
+    expect(correct(message)).toEqual({ needed: false });
+  });
+  it("returns a correction accepted by the strict response validator", async () => {
+    const message = "  I has a apple ";
+    const response = await new MockAiProvider().generateConversationReply({
+      ageBand: "11-12",
+      learningLevel: "hero",
+      mode: "free-talk",
+      message,
+    });
+    expect(response.correction).toMatchObject({ original: message });
+    // The strict schema keeps original exact and trims the corrected text.
+    expect(validateAiResponse(response, message).correction).toMatchObject({
+      original: message,
+      corrected: "I have an apple",
+    });
+    expect(response.avatarEmotion).toBe("thinking");
   });
 });

@@ -243,3 +243,18 @@ from harmless words.
 Privacy consequence: an accepted first name is stored in the session turns and reaches the
 configured cloud provider like any other accepted message. The mission summary returns no
 turn text.
+
+## Phase 11: adult-facing text
+
+Decision record: [ADR 0019](architecture/adr/0019-adult-learning-report.md). Contracts: [Phase 11 adult progress contracts](api/phase11-adult-progress-contracts.md).
+
+The adult panel is educational, not surveillance, and does not become a new disclosure surface for child speech:
+
+- **Summary by default.** The learning report and the session list return metadata only (counts, dates, progress, XP, vocabulary terms, badge titles). They contain no turn text. The session view shows the educational summary and keeps the conversation collapsed.
+- **Conversation on demand.** Turn text loads only when the adult presses «Ver conversación», through the existing `GET /conversations/sessions/:id/turns` route. Its historical guard is unchanged: unsafe stored content returns `409 SAFETY_REVIEW_REQUIRED` and is not displayed.
+- **Error patterns, never sentences.** Frequent errors are aggregated correction patterns of the last 30 days («likes → like ×3» plus the most recent explanation). The report returns only the differing word span (at most four words); the full child sentence is never returned.
+- **Screening at the response boundary.** Each fragment is screened by `SafetyService` before it leaves the server: `from` as child input, `to` and `explanation` as provider output. An unsafe pattern is omitted, and an unsafe explanation alone is dropped while the pattern stays. Screening never blocks the rest of the report, so a count may be lower than the corrections the child received.
+- **First names (ADR 0018).** A first name the child said in a guided introduction is a normal accepted turn, so it can appear in the on-demand conversation. It does not appear in the summary, the session list or the error patterns, because correction spans are short fragments screened as child input and the summary never includes turn text.
+- **No new storage.** The report is derived on each request; no table, cache or log keeps fragments. Blocked operations still earn nothing and produce no patterns.
+
+Limitation: patterns depend on stored corrections and on finite screening rules, so a harmless fragment can be omitted and a novel unsafe one is still possible at the same level as the rest of the policy.

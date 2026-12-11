@@ -6,7 +6,7 @@ import { streakDays } from "../src/gamification/streak-rules";
 
 import {
   demoBadgeAwards,
-  demoSessions,
+  getDemoSessions,
   getDemoSessionXp,
   getDemoTurnTime,
   getDemoVocabulary,
@@ -77,7 +77,9 @@ export async function seedDemo(prisma: PrismaClient, asOf = new ApplicationClock
           create: { userId: user.id, ...profileData },
         });
 
-        for (const session of demoSessions.filter((item) => item.alias === profile.alias)) {
+        for (const session of getDemoSessions(asOf).filter(
+          (item) => item.alias === profile.alias,
+        )) {
           const sessionId = `demo-${child.id}-${session.key}`;
           const sessionAvatar = await db.avatar.findUniqueOrThrow({
             where: { code: session.avatarCode },
@@ -167,7 +169,7 @@ export async function seedDemo(prisma: PrismaClient, asOf = new ApplicationClock
           });
         }
 
-        for (const vocabulary of getDemoVocabulary(profile.alias)) {
+        for (const vocabulary of getDemoVocabulary(profile.alias, asOf)) {
           await db.vocabularyItem.upsert({
             where: {
               childProfileId_language_normalizedTerm: {

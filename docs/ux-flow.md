@@ -2,7 +2,9 @@
 
 The current Phase 9 Level 1 flow is: landing → adult demo login → select/create a fictional
 profile → child home/eligible mission → text or confirmed browser-voice conversation → stored summary/rewards.
-Adultos links to profile progress and explicit provider save/activate/test actions.
+Adultos links to profile progress, «Seguridad y privacidad» and explicit provider save/activate/test actions.
+The Phase 11 adult panel explains what the child practised (weekly summary, frequent errors, recent activity)
+and keeps conversations hidden until the adult asks for them.
 Login preserves provider selection. The demo account and profiles are shared.
 Native voice controls follow the Phase 9 section below; optional server voices follow the Level 2 section; map concepts remain future design.
 
@@ -146,7 +148,9 @@ Landing / Welcome
 Adult Dashboard
   ├── Child Profile Selector
   ├── Create Child Profile
-  ├── Progress Panel
+  ├── Progress Panel (weekly summary, frequent errors, recent activity)
+  │     ├── Session list
+  │     └── Session view (summary; conversation on demand)
   ├── AI Provider Settings
   └── Safety / Privacy Info
 
@@ -251,7 +255,7 @@ Diseñar un recorrido rápido para que el evaluador entienda el valor del proyec
 10. Completar 2 o 3 turnos.
 11. Ver resumen de sesión.
 12. Abrir panel adulto.
-13. Ver progreso actualizado.
+13. Ver progreso actualizado (resumen semanal, errores frecuentes, actividad reciente).
 14. Abrir configuración IA.
 15. Confirmar provider mock/cloud/local configurable.
 ```
@@ -737,49 +741,81 @@ Niño.
 
 ### Objetivo
 
-Consultar progreso y configuración.
+Que el adulto entienda qué ha practicado el niño y qué le cuesta, sin leer cada conversación.
 
 ### Usuario
 
 Adulto.
 
-### Contenido
+### Rutas
 
-- Selector de perfil.
-- Sesiones completadas.
-- XP total.
-- Nivel.
-- Misiones completadas.
-- Palabras practicadas.
-- Errores frecuentes.
-- Última actividad.
-- Enlace a configuración IA.
-- Enlace a privacidad/seguridad.
+- `/adult`: selector de perfiles. Carga el progreso de todos los perfiles en paralelo y enlaza «Seguridad y privacidad» y la configuración de IA y voz.
+- `/adult/profiles/[profileId]`: panel de progreso del perfil.
+- `/adult/profiles/[profileId]/sessions`: lista paginada de sesiones.
+- `/adult/profiles/[profileId]/sessions/[sessionId]`: vista de una sesión.
+
+### Contenido del panel de progreso
+
+Sigue la maqueta `.design/docs/design/stitch/screens/11-parent-dashboard.png`, con una columna principal y una lateral en escritorio y una sola columna en móvil.
+
+- Encabezado con alias, idiomas y última práctica; el selector de perfiles es `/adult`.
+- Tarjetas de progreso (`ProgressStatCards`): sesiones completadas, XP total, nivel y racha.
+- Resumen semanal (`WeeklySummary`): semana natural de lunes a domingo en horario de Madrid, con navegación a la semana anterior y siguiente. Muestra siete puntos con texto (día practicado o no), sesiones, XP, misiones completadas y palabras nuevas. No hay objetivo semanal.
+- Misiones (`MissionsProgress`): «N de M misiones» completadas.
+- Palabras practicadas (`PracticedWords`): hasta 12 chips y «+N más».
+- Área de mejora (`FrequentErrors`): patrones de corrección de los últimos 30 días, por ejemplo «likes → like ×3» con su explicación. Nunca se muestra la frase completa del niño.
+- Últimas insignias (`LatestBadges`): las 3 más recientes.
+- Actividad reciente (`RecentActivity`): últimas sesiones con fecha relativa en Madrid («Hoy», «Ayer», «Hace 3 días») y enlace a la vista de sesión.
+- Enlaces «Ver todas las sesiones», «Configurar IA» y «Seguridad y privacidad».
 
 ### Wireframe textual
 
 ```txt
 +--------------------------------------------------+
-| Panel adulto                                     |
-| Perfil: Sofía                                    |
+| [← Zona de adultos]  Panel adulto · Sofía         |
 |                                                  |
-| Sesiones: 5                                      |
-| XP total: 120                                    |
-| Nivel: Explorer                                  |
-| Misiones completadas: 3                          |
-| Palabras practicadas: dog, cat, hello            |
-| Errores frecuentes: I likes -> I like            |
+| [Sesiones 5] [XP 120] [Nivel 3] [Racha 3 días]   |
 |                                                  |
-| [Configurar IA]                                  |
-| [Seguridad y privacidad]                         |
+| Resumen semanal   [< anterior] 7–13 dic [sig. >] |
+|  L ● M ● X ○ J ● V ○ S ○ D ○  (con texto)         |
+|  Sesiones 2 · XP 45 · Misiones 1 · Palabras 6    |
+|                                                  |
+| Misiones: 3 de 4        Insignias recientes      |
+| Palabras: dog cat hello +5 más                   |
+|                                                  |
+| Área de mejora                                   |
+|  likes → like  ×3                                |
+|  «Con he/she/it se usa likes; con I, like.»      |
+|                                                  |
+| Actividad reciente                               |
+|  🐾 Animal Adventure · Hoy        (enlace)       |
+|  💬 Conversación libre · Ayer     (enlace)       |
+|  [Ver todas las sesiones]                        |
+|                                                  |
+| [Configurar IA] [Seguridad y privacidad]         |
 +--------------------------------------------------+
 ```
+
+### Lista de sesiones
+
+Sesiones del perfil de la más reciente a la más antigua, con modo o misión, estado, progreso y XP. Solo se cargan al abrir la lista y se amplían con «Cargar más» (paginación por cursor). No muestra texto del niño.
+
+### Vista de sesión
+
+Muestra el resumen educativo: misión o conversación libre, estado, XP de práctica y de misión, objetivos cumplidos, palabras practicadas e insignias de la sesión. La conversación está oculta: solo se carga cuando el adulto pulsa «Ver conversación». Si la sesión contiene contenido histórico no seguro, la API responde `409 SAFETY_REVIEW_REQUIRED` y la pantalla explica que la conversación necesita revisión en lugar de mostrarla. Un nombre de pila que el niño dijo en una misión (ADR 0018) puede aparecer en la conversación.
+
+### Estados
+
+Carga, perfil sin sesiones («Todavía no hay actividad»), semana sin práctica (puntos vacíos y sin reproche), sin errores frecuentes (la tarjeta muestra un mensaje tranquilo), error de red con reintento y perfil inexistente (404).
 
 ### Criterios UX
 
 - Mostrar progreso educativo, no vigilancia invasiva.
 - No mostrar transcripciones completas por defecto.
+- Sin objetivo semanal ni comparativas: el resumen describe lo ocurrido, no presiona al niño. Es una divergencia deliberada de la maqueta, que mostraba «Objetivo semanal 3 de 5».
+- Errores frecuentes como patrones agregados con explicación, nunca como frases del niño.
 - Evitar métricas complejas en MVP.
+- Estado nunca solo por color: los puntos semanales llevan texto. Objetivos táctiles de al menos 48 px y foco visible.
 
 ---
 
@@ -1449,3 +1485,7 @@ Adultos adds **Voz del acompañante**: Automática (default: local server voice 
 ## Phase 10 guided missions
 
 Guided missions show the child what to do: the home recommends one mission, `/missions` lists those for the child's age, the conversation header shows objective, hint and checklist, completing a mission celebrates once, and the session summary is rebuilt from stored data. Component list in [project structure](development/project-structure.md); contracts in [Phase 10 mission contracts](api/phase10-mission-contracts.md); decisions in [ADR 0017](architecture/adr/0017-guided-mission-catalogue.md) and [ADR 0018](architecture/adr/0018-child-may-say-first-name.md).
+
+## Phase 11 adult panel
+
+The adult panel explains what the child practised without exposing conversations. The profile panel shows a Monday–Sunday weekly summary in Europe/Madrid with previous/next week navigation and no weekly goal, an «Área de mejora» card with aggregated correction patterns from the last 30 days, the latest badges and recent activity. The session list is paginated and the session view shows the educational summary; the conversation loads only when the adult presses «Ver conversación», behind the existing `SAFETY_REVIEW_REQUIRED` guard. Component list in [project structure](development/project-structure.md); contracts in [Phase 11 adult progress contracts](api/phase11-adult-progress-contracts.md); decision in [ADR 0019](architecture/adr/0019-adult-learning-report.md).

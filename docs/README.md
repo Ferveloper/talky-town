@@ -56,3 +56,9 @@ Phase 10: [mission contracts](api/phase10-mission-contracts.md),
 [safety policy](safety.md#phase-10-first-names-in-guided-missions),
 [UX flow](ux-flow.md),
 [implementation report](development/phase10-implementation-report.md).
+
+Phase 11: [adult progress contracts](api/phase11-adult-progress-contracts.md),
+[adult learning report ADR](architecture/adr/0019-adult-learning-report.md),
+[safety policy](safety.md#phase-11-adult-facing-text),
+[UX flow](ux-flow.md),
+[implementation report](development/phase11-implementation-report.md).

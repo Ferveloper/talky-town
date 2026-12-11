@@ -41,3 +41,14 @@ Components live in `apps/web/components/missions/` and reuse the cream/sky/yello
 - `MissionSummary`: XP card with «Práctica» and «Extra de misión» breakdown, objective list, new-badge cards, practiced-word chips, «Recuerda» tip and three actions («Otra misión», «Volver al inicio», «Ver mi progreso»).
 
 English content carries `lang="en"`; Spanish guidance is plain text. Keep rewards secondary to learning: the celebration is brief and the summary never shows free turn text. See [ADR 0017](../architecture/adr/0017-guided-mission-catalogue.md).
+
+## Phase 11 adult zone
+
+Adult screens (`apps/web/components/parent/`) are cleaner and less dense than the child flow: white or cream cards, one idea per card, restrained decoration and the same dark blue #00668a for primary controls. Keep at least 48px targets for links, week navigation and «Ver conversación» / «Cargar más», with visible focus and a single column on 360/390px mobile.
+
+- `WeeklySummary`: seven dots Monday to Sunday, each with the day letter and screen-reader text («practicó» / «sin práctica»); state is never conveyed by colour alone. Previous/next buttons have text labels and the next one is disabled on the current week. There is no weekly goal, progress bar towards a target or «X de Y» pressure: the card only describes what happened.
+- `FrequentErrors` («Área de mejora»): one row per pattern with the wrong form struck through, an arrow announced as «se corrige como», the correct form, a «×N» count and the short explanation, all English text in `lang="en"`. The card uses the mockup's soft warm tint, with no alarm icons. Never show a full child sentence. When there are no patterns, show a calm message instead of an empty card.
+- `ProgressStatCards`, `MissionsProgress` («N de M misiones»), `PracticedWords` (12 chips and «+N más») and `LatestBadges` (3) reuse the existing chips, badge icons and rounded cards.
+- `RecentActivity`: mission icon or free-talk icon, title and relative date in Madrid («Hoy», «Ayer», «Hace N días»); each entry links to the adult session view, and «Ver todas las sesiones» opens the full list. The conversation in the session view stays collapsed behind «Ver conversación» until the adult opens it, and child turns are labelled with the profile alias.
+
+English content carries `lang="en"`; Spanish guidance is plain text. See [ADR 0019](../architecture/adr/0019-adult-learning-report.md).
