@@ -75,14 +75,15 @@ jobs:
           pnpm db:verify
 
       - name: Test with coverage
+        id: coverage
         run: pnpm test:coverage
 
       - name: Coverage summary
-        if: always()
+        if: ${{ !cancelled() && steps.coverage.outcome != 'skipped' }}
         run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
 
       - name: Coverage report
-        if: always()
+        if: ${{ !cancelled() && steps.coverage.outcome != 'skipped' }}
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
