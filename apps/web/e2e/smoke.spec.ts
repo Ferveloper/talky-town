@@ -8,6 +8,8 @@ const xpOf = (text: string | null) => Number(/(\d+) XP/.exec(text ?? "")?.[1] ??
  * test/helpers/browser-fixtures.ts, never a new one) → start a mission → send a message → XP is visible
  * in the conversation and in progress. XP is compared against the value the profile had before this
  * run, so the test depends neither on the clock nor on what other specs did.
+ * NOTE: this spec mutates the seeded Sofia profile (XP, sessions, missions), so no other spec may
+ * depend on Sofia's seeded figures.
  */
 test("demo login → existing profile → mission → message → XP in conversation and progress", async ({
   page,
@@ -18,7 +20,10 @@ test("demo login → existing profile → mission → message → XP in conversa
   ).toBeVisible();
   await expectNoAxeViolations(page);
 
-  const sofia = page.getByRole("link", { name: /Sofia/ });
+  // The card's accessible name includes avatar and stats, so match its heading exactly instead.
+  const sofia = page
+    .getByRole("link")
+    .filter({ has: page.getByRole("heading", { name: "Sofia", exact: true }) });
   await expect(sofia).toHaveCount(1);
   const before = xpOf(await sofia.textContent());
   expect(before).toBeGreaterThanOrEqual(0);
