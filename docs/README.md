@@ -62,3 +62,7 @@ Phase 11: [adult progress contracts](api/phase11-adult-progress-contracts.md),
 [safety policy](safety.md#phase-11-adult-facing-text),
 [UX flow](ux-flow.md),
 [implementation report](development/phase11-implementation-report.md).
+
+Phase 12: [testing strategy](development/testing-strategy.md),
+[quality gates ADR](architecture/adr/0020-quality-gates.md),
+[implementation report](development/phase12-implementation-report.md).

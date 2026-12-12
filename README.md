@@ -1,5 +1,8 @@
 # TalkyTown
 
+[![CI](https://github.com/Ferveloper/talky-town/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Ferveloper/talky-town/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Ferveloper/talky-town/actions/workflows/codeql.yml/badge.svg?branch=develop)](https://github.com/Ferveloper/talky-town/actions/workflows/codeql.yml)
+
 **TalkyTown** is a gamified AI language learning web application for children aged 5 to 12.
 
 The goal of the project is to let children practice English through friendly AI avatars, guided missions, free conversation, gentle corrections, XP, badges and visible learning progress.
@@ -164,9 +167,11 @@ Existing `.env` files from Phase 2 must update their database URL from port 5432
 | `pnpm dev`            | Start all development apps                                                 |
 | `pnpm build`          | Build all apps/packages                                                    |
 | `pnpm test`           | Run all tests                                                              |
+| `pnpm test:coverage`  | Run unit/HTTP/component tests with coverage thresholds                     |
 | `pnpm test:db`        | Verify PostgreSQL constraints and seed reruns                              |
 | `pnpm lint`           | Run linting                                                                |
 | `pnpm format`         | Format the repository                                                      |
+| `pnpm format:check`   | Check formatting without writing                                           |
 | `pnpm db:migrate`     | Run Prisma migrations in the API app                                       |
 | `pnpm db:migrate:dev` | Create/apply a development Prisma migration                                |
 | `pnpm db:seed`        | Seed demo data                                                             |
@@ -355,3 +360,9 @@ No Prisma migration. See the [Phase 10 mission contracts](docs/api/phase10-missi
 The adult panel now explains what the child practised: a Monday–Sunday weekly summary in Europe/Madrid (no weekly goal), practised words, missions, latest badges, an «Área de mejora» card with aggregated correction patterns from the last 30 days and recent activity. Sessions are listed with «Cargar más»; a session shows its educational summary and loads the conversation only when the adult presses «Ver conversación». The Mock corrects common mistakes («I likes → I like») so the demo shows patterns without API keys.
 
 No Prisma migration. See the [Phase 11 adult progress contracts](docs/api/phase11-adult-progress-contracts.md), [ADR 0019 (adult learning report)](docs/architecture/adr/0019-adult-learning-report.md), the [safety policy](docs/safety.md#phase-11-adult-facing-text) and the [Phase 11 implementation report](docs/development/phase11-implementation-report.md).
+
+## Phase 12 — Testing and quality
+
+The project now shows its quality on GitHub. Coverage (`@vitest/coverage-v8`) runs with per-package baseline thresholds through `pnpm test:coverage`; the roadmap checklist is covered by DTO validation, badge threshold, AI response and provider failure tests, web screen tests and a smoke E2E (demo login, existing profile, mission, message, XP). ESLint adds `react-hooks` and `jsx-a11y` rules for the web app. CI runs lint, formatting, types, coverage, `pnpm audit`, PostgreSQL tests, build, the speech sidecar and the browser suite with `coverage-report` and `playwright-report` artifacts; CodeQL and Dependabot are enabled, and `develop` requires a pull request and green checks.
+
+To pass the dependency audit the web app moved to Next.js 15 and React 19 (async `cookies()` and route `params`); there is no product change, Prisma migration or provider change. See the [testing strategy](docs/development/testing-strategy.md), [ADR 0020 (quality gates)](docs/architecture/adr/0020-quality-gates.md) and the [Phase 12 implementation report](docs/development/phase12-implementation-report.md).

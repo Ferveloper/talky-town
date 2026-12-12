@@ -145,3 +145,14 @@ Level 2 adds `apps/speech`, a Python 3.12 FastAPI sidecar managed by uv (not a p
 - Mock and seed: the `packages/ai-core` Mock corrects «I likes», «I has», «a» before a short list of English vowel words and «he/she/it like» (not after auxiliaries such as «does»); the demo seed gives Sofia corrected turns in the current and previous week.
 - Tests: API unit/HTTP/PostgreSQL specs for the report and session list, `apps/web/test` component and BFF tests and the Playwright spec `apps/web/e2e/adult-progress.spec.ts`.
 - See [ADR 0019](../architecture/adr/0019-adult-learning-report.md) and the [Phase 11 contracts](../api/phase11-adult-progress-contracts.md).
+
+## Phase 12 testing and quality
+
+- Coverage: `@vitest/coverage-v8` in `apps/api`, `apps/web`, `packages/shared` and `packages/ai-core`, configured in each `vitest.config.ts` (thresholds per package). Root `pnpm test:coverage` runs the Turborepo task `test:coverage`; output goes to `coverage/` in each package.
+- Tests added: `apps/api/test/dto-validation.spec.ts`, the badge threshold table in `apps/api/test/gamification-rules.spec.ts`, schema and provider-failure cases in `packages/ai-core/src/ai-response.schema.test.ts` and `apps/api/test/real-provider.e2e-spec.ts`, web screen tests in `apps/web/test/` and the smoke journey `apps/web/e2e/smoke.spec.ts`.
+- `scripts/coverage-summary.mjs`: writes the coverage table to the GitHub job summary.
+- `eslint.config.mjs`: adds `eslint-plugin-react-hooks` and `eslint-plugin-jsx-a11y` for `apps/web/**/*.{ts,tsx}`.
+- `.github/workflows/ci.yml` (hardened), `.github/workflows/codeql.yml` and `.github/dependabot.yml`.
+- Docs: [testing strategy](testing-strategy.md) and [ADR 0020](../architecture/adr/0020-quality-gates.md).
+- `apps/web` runs Next.js 15 and React 19: pages, route handlers and the BFF `handler` in `lib/server/bff.ts` await `params` and `cookies()`; `lib/use-latest.ts` keeps mount effects on the latest callback.
+- No Prisma schema or migration change.
