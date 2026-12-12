@@ -1,12 +1,5 @@
 import { expect, test, type Page } from "./speech-test";
-import AxeBuilder from "@axe-core/playwright";
-import { bff, createProfile, send, startFree } from "./helpers";
-
-async function expectNoAxeViolations(page: Page) {
-  expect(
-    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
-  ).toEqual([]);
-}
+import { bff, createProfile, expectNoAxeViolations, send, startFree } from "./helpers";
 
 const weekdays = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 

@@ -1,6 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { createProfile, startFree, send } from "./helpers";
+import { createProfile, expectNoAxeViolations, startFree, send } from "./helpers";
 import { installSpeech } from "./speech-fakes";
 
 // Loopback-only control endpoint of scripts/e2e-speech.cjs (the apps/speech stand-in).
@@ -68,9 +67,7 @@ test("server voices speak stored replies by identifier with replay, stop and adu
   await expect(
     page.locator(".bubble.avatar").last().getByText("Voz: Kokoro (servidor local)"),
   ).toBeVisible();
-  expect(
-    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
-  ).toEqual([]);
+  await expectNoAxeViolations(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 export async function login(page: Page) {
   await page.goto("/login");
   await page.getByRole("button", { name: "Entrar en la demo" }).click();
@@ -40,4 +41,11 @@ export async function bff(page: Page, path: string, method = "GET", body?: unkno
     },
     { path, method, body },
   );
+}
+/** WCAG 2 A/AA scan. Next 15 streams <title> after load, so wait for it before axe checks document-title. */
+export async function expectNoAxeViolations(page: Page) {
+  await expect(page).toHaveTitle(/\S/);
+  expect(
+    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
+  ).toEqual([]);
 }

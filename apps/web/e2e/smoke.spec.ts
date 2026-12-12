@@ -1,12 +1,6 @@
-import { expect, test, type Page } from "./speech-test";
-import AxeBuilder from "@axe-core/playwright";
-import { login, send } from "./helpers";
+import { expect, test } from "./speech-test";
+import { expectNoAxeViolations, login, send } from "./helpers";
 
-async function expectNoAxeViolations(page: Page) {
-  expect(
-    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
-  ).toEqual([]);
-}
 const xpOf = (text: string | null) => Number(/(\d+) XP/.exec(text ?? "")?.[1] ?? Number.NaN);
 
 /**

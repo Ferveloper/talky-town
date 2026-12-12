@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "./speech-test";
-import AxeBuilder from "@axe-core/playwright";
-import { bff, createProfile, send } from "./helpers";
+import { bff, createProfile, expectNoAxeViolations, send } from "./helpers";
 
 type Mission = {
   title: string;
@@ -79,12 +78,6 @@ const practiceXp = 15;
 const progressBar = (page: Page) =>
   page.getByRole("progressbar", { name: "Progreso de la misión" });
 const sessionId = (page: Page) => page.url().split("/").at(-1)!;
-
-async function expectNoAxeViolations(page: Page) {
-  expect(
-    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
-  ).toEqual([]);
-}
 
 /** Header at `met` objectives: title, progress, current objective + hint and the checklist. */
 async function expectHeader(page: Page, mission: Mission, met: 0 | 1 | 2 | 3) {
