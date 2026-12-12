@@ -15,7 +15,7 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text-summary", "json-summary", "lcov", "html"],
       include: ["app/**", "components/**", "lib/**"],
-      thresholds: { lines: 75, branches: 85, functions: 76, statements: 75 },
+      thresholds: { lines: 90, branches: 86, functions: 80, statements: 90 },
       exclude: [
         "**/*.test.{ts,tsx}",
         "**/*.spec.ts",
