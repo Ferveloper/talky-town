@@ -26,6 +26,7 @@ import {
   savePending,
   type Pending,
 } from "@/lib/pending";
+import { useLatest } from "@/lib/use-latest";
 import { useOperationScope } from "@/lib/use-operation-scope";
 import { useAdult } from "@/components/layout/app-shell";
 import { AvatarDisplay, FallbackStateCard, LoadingCard } from "@/components/ui/talky";
@@ -120,12 +121,14 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
     setText("");
     setInputMode("text");
   }
+  const { cancel: cancelInput } = input;
+  const { cancel: cancelOutput } = output;
   useEffect(() => {
     if (phase !== "ready") {
-      input.cancel();
-      output.cancel();
+      cancelInput();
+      cancelOutput();
     }
-  }, [phase, input.cancel, output.cancel]);
+  }, [phase, cancelInput, cancelOutput]);
   useEffect(() => {
     setText("");
     setInputMode("text");
@@ -209,9 +212,10 @@ function ScopedConversation({ profileId, sessionId }: { profileId: string; sessi
       if (current()) failure(error);
     }
   }
+  const latestRestore = useLatest(restore);
   useEffect(() => {
-    void restore();
-  }, [profileId, sessionId, adult.id]);
+    void latestRestore.current();
+  }, [profileId, sessionId, adult.id, latestRestore]);
   useEffect(() => {
     if (!pending || pending.kind === "expired") return;
     const timer = setTimeout(

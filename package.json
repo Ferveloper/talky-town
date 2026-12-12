@@ -40,6 +40,8 @@
     "@playwright/test": "^1.49.1",
     "dotenv-cli": "^7.4.4",
     "eslint": "^9.18.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^15.14.0",
     "prettier": "^3.4.2",
     "prisma": "^6.1.0",

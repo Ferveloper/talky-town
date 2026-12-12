@@ -20,6 +20,7 @@ import {
   type Pending,
   RETENTION_MS,
 } from "@/lib/pending";
+import { useLatest } from "@/lib/use-latest";
 import { useOperationScope } from "@/lib/use-operation-scope";
 import { useAdult } from "@/components/layout/app-shell";
 import {
@@ -115,7 +116,8 @@ function ScopedNewProfile() {
         if (current()) setError(errorText(e));
       });
   }
-  useEffect(load, []);
+  const latestLoad = useLatest(load);
+  useEffect(() => latestLoad.current(), [latestLoad]);
   async function recover(submitted: CreateChildProfileRequest) {
     const current = capture();
     setBusy(true);
@@ -346,14 +348,15 @@ function ScopedChildHome({
         setError(errorText(e));
       });
   }
+  const latestLoad = useLatest(load);
   useEffect(() => {
-    load();
+    latestLoad.current();
     try {
       setPending(readPending(sessionStorage, adult.id, profileId, "start"));
     } catch {
       setStorageWarning(true);
     }
-  }, [profileId, adult.id]);
+  }, [profileId, adult.id, latestLoad]);
   useEffect(() => {
     if (!pending || pending.kind === "expired") return;
     const timer = setTimeout(

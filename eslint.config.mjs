@@ -1,6 +1,8 @@
 import js from "@eslint/js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 
 export default [
   {
@@ -38,5 +40,14 @@ export default [
         },
       ],
     },
+  },
+  // Child-facing UI: hook correctness and accessibility are linted only where React lives.
+  {
+    ...reactHooks.configs["recommended-latest"],
+    files: ["apps/web/**/*.{ts,tsx}"],
+  },
+  {
+    ...jsxA11y.flatConfigs.recommended,
+    files: ["apps/web/**/*.{ts,tsx}"],
   },
 ];
