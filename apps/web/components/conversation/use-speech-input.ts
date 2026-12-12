@@ -18,7 +18,7 @@ export function useSpeechInput(
   const [error, setError] = useState("");
   const [check, setCheck] = useState(0);
   const [capability, setCapability] = useState<Capability & { key: string }>();
-  const adapter = useRef<BrowserRecognition>();
+  const adapter = useRef<BrowserRecognition | undefined>(undefined);
   const latest = useRef(onTranscript);
   latest.current = onTranscript;
   const key = `${mode}:${language}:${check}`;
