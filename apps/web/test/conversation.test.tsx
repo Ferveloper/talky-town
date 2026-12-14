@@ -241,6 +241,50 @@ describe("conversation boundaries", () => {
     expect(readPending(sessionStorage, "adult", "profile", "session")).toBeNull();
     expect(container.querySelector(".celebration")).toHaveTextContent("+5 XP");
   });
+  it.each([
+    ["PROVIDER_UNAVAILABLE", /El proveedor no está disponible/],
+    ["PROVIDER_TIMEOUT", /El proveedor tardó demasiado/],
+    ["PROVIDER_INVALID_RESPONSE", /no devolvió una respuesta válida/],
+  ])(
+    "shows a friendly retry for a 502 %s without technical text or a fake reply",
+    async (code, friendly) => {
+      let attempts = 0;
+      vi.mocked(api).mockImplementation(((path: string, method?: string) =>
+        method === "POST"
+          ? ++attempts === 1
+            ? Promise.reject(
+                new ApiError(502, {
+                  code,
+                  message: "upstream gateway exploded: sk-secret stack trace",
+                } as never),
+              )
+            : Promise.resolve(reply)
+          : defaultApi(path)) as typeof api);
+      const { container } = render(<ConversationScreen profileId="profile" sessionId="session" />);
+      await waitFor(() => expect(screen.getByLabelText("Tu mensaje en inglés")).toBeEnabled());
+      fireEvent.change(screen.getByLabelText("Tu mensaje en inglés"), {
+        target: { value: "dog" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(friendly);
+      expect(container).not.toHaveTextContent(
+        /PROVIDER_|502|upstream|gateway|sk-secret|stack|mock/i,
+      );
+      expect(screen.getByRole("button", { name: "Reintentar mensaje" })).toBeEnabled();
+      // Only the opening greeting exists: no fabricated avatar reply, no unaccepted child text.
+      expect(container.querySelectorAll(".bubble")).toHaveLength(1);
+      expect(container.querySelector(".bubble.child")).toBeNull();
+      expect(container).not.toHaveTextContent("A dog is an animal.");
+      expect(container.querySelectorAll(".celebration")).toHaveLength(0);
+      fireEvent.click(screen.getByRole("button", { name: "Reintentar mensaje" }));
+      await waitFor(() =>
+        expect(container.querySelector(".bubble.child")).toHaveTextContent("dog"),
+      );
+      expect(container).toHaveTextContent("A dog is an animal.");
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
   it("clears all cached turns and raw pending text on a safety-review response", async () => {
     vi.mocked(api).mockImplementation(((path: string, method?: string) =>
       method === "POST"

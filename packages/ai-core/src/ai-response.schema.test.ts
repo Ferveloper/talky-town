@@ -26,8 +26,31 @@ describe("strict pedagogical response", () => {
     { ...response, reply: " " },
     { ...response, reply: "a".repeat(2001) },
     { ...response, newVocabulary: Array(31).fill("dog") },
+    { ...response, newVocabulary: [""] },
+    { ...response, newVocabulary: ["   "] },
+    { ...response, newVocabulary: ["a".repeat(81)] },
+    { ...response, newVocabulary: ["dog", "b".repeat(81)] },
+    { ...response, newVocabulary: [42] },
+    ...(["reply", "newVocabulary", "avatarEmotion", "safety"] as const).map((key) => {
+      const { [key]: _omitted, ...rest } = response;
+      return rest;
+    }),
+    {},
+    { ...response, avatarEmotion: "angry" },
+    { ...response, avatarEmotion: "" },
+    { ...response, avatarEmotion: "HAPPY" },
+    { ...response, avatarEmotion: null },
   ])("rejects invalid shape without exposing values", (value) => {
     expect(() => validateAiResponse(value, "I likes dogs")).toThrow("PROVIDER_INVALID_RESPONSE");
+  });
+  it("accepts vocabulary items of exactly 80 characters and every avatar emotion", () => {
+    expect(
+      validateAiResponse({ ...response, newVocabulary: ["a".repeat(80)] }, "dog").newVocabulary,
+    ).toEqual(["a".repeat(80)]);
+    for (const avatarEmotion of ["happy", "thinking", "celebrating", "encouraging"])
+      expect(validateAiResponse({ ...response, avatarEmotion }, "dog").avatarEmotion).toBe(
+        avatarEmotion,
+      );
   });
   it("accepts both discriminator alternatives and exact original", () => {
     expect(

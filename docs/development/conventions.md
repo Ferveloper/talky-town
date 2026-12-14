@@ -71,6 +71,15 @@ Default tests must not require PostgreSQL. Keep actual database tests in the API
 Use deterministic fixture dates and IDs; verify seed reruns without increasing XP,
 awards or vocabulary counters. Never reset a developer's existing database implicitly.
 
+### Phase 12 testing rules
+
+- Follow the [testing strategy](testing-strategy.md): rules in `*.spec.ts`, HTTP in `*.e2e-spec.ts`, PostgreSQL in `*.database-spec.ts`, browser journeys in `apps/web/e2e`.
+- Every new behavior needs a test for the failure and the unsafe case, not only the happy path. Assert behavior, not that code ran.
+- Run `pnpm test:coverage` before pushing. Coverage thresholds are per package and only go up; lowering one needs a reason in the pull request.
+- A real provider failure must be asserted as a controlled error with no stored turn and no XP, and never as a Mock reply.
+- Lint rules `react-hooks` and `jsx-a11y` apply to `apps/web`. Fix findings; disable a rule only with a comment that explains why.
+- Pull requests to `develop` need green `Validate`, `Speech sidecar`, `Browser acceptance` and CodeQL checks ([ADR 0020](../architecture/adr/0020-quality-gates.md)).
+
 ## Domain Persistence
 
 - Add migrations after the existing history; do not edit applied SQL.

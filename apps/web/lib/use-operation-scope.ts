@@ -6,13 +6,15 @@ export function useOperationScope(identity: string, clear: () => void) {
   const latest = useRef(clear);
   latest.current = clear;
   useEffect(() => {
+    // A plain counter, not a DOM node: the cleanup must bump the live value, not a snapshot.
+    const counter = generation;
     const invalidate = () => {
-      generation.current++;
+      counter.current++;
       latest.current();
     };
     window.addEventListener("talkytown:session-cleared", invalidate);
     return () => {
-      generation.current++;
+      counter.current++;
       window.removeEventListener("talkytown:session-cleared", invalidate);
     };
   }, [identity]);

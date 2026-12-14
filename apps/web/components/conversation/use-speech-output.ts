@@ -25,9 +25,9 @@ export function useSpeechOutput(avatar: string, sessionId: string, source: Voice
   const [turnId, setTurnId] = useState<string>();
   const [failed, setFailed] = useState<ReadonlySet<ServerSpeechProvider>>(new Set());
   const { providers, loaded } = useSpeechProviders();
-  const browser = useRef<BrowserSynthesis>();
-  const server = useRef<ServerSynthesis>();
-  const activeProvider = useRef<ServerSpeechProvider>();
+  const browser = useRef<BrowserSynthesis | undefined>(undefined);
+  const server = useRef<ServerSynthesis | undefined>(undefined);
+  const activeProvider = useRef<ServerSpeechProvider | undefined>(undefined);
   const cancel = useCallback(() => {
     browser.current?.cancel();
     server.current?.cancel();

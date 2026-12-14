@@ -225,6 +225,36 @@ describe("complete configured provider HTTP path", () => {
     const catalog = await request(api()).get("/ai-providers").set(auth()).expect(200);
     expect(catalog.text).not.toContain("present-not-verified");
   });
+  it.each([500, 503, 429, 401])(
+    "turns an upstream HTTP %s into a controlled error without Mock fallback, persistence or XP",
+    async (status) => {
+      await configure().expect(200);
+      await activate().expect(200);
+      const id = (await start().expect(201)).body.session.id;
+      const mock = vi.spyOn(fixture.app.get(MockAiProvider), "generateConversationReply");
+      const before = [
+        fixture.rows("conversationTurn").length,
+        fixture.rows("xpEvent").length,
+        fixture.rows("vocabularyItem").length,
+        fixture.rows("childBadge").length,
+      ];
+      fake.state.status = status;
+      const response = await message(id, "dog");
+      expect(response.status).toBeGreaterThanOrEqual(400);
+      expect(response.body.code).toMatch(/^PROVIDER_[A-Z_]+$/);
+      expect(Object.keys(response.body)).toEqual(["code"]);
+      expect(mock).not.toHaveBeenCalled();
+      expect([
+        fixture.rows("conversationTurn").length,
+        fixture.rows("xpEvent").length,
+        fixture.rows("vocabularyItem").length,
+        fixture.rows("childBadge").length,
+      ]).toEqual(before);
+      fake.state.status = 200;
+      await message(id, "dog").expect(200);
+      expect(fixture.rows("xpEvent").length).toBeGreaterThan(before[1]!);
+    },
+  );
   it("fails explicitly for absent session configuration and never substitutes Mock", async () => {
     await configure().expect(200);
     await activate().expect(200);

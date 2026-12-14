@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — Phase 8, including the approved authentication, empty-body and privacy refinements.
+Accepted — Phase 8, including the approved authentication, empty-body and privacy refinements. Amended in Phase 12 by [ADR 0020](0020-quality-gates.md): the app now runs Next.js 15 and React 19; the rest of this decision is unchanged.
 
 ## Decision
 

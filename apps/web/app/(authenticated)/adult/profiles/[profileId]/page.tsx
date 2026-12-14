@@ -1,4 +1,4 @@
 import { AdultProfileScreen } from "@/components/parent/adult-screens";
-export default function Page({ params }: { params: { profileId: string } }) {
-  return <AdultProfileScreen {...params} />;
+export default async function Page({ params }: { params: Promise<{ profileId: string }> }) {
+  return <AdultProfileScreen {...await params} />;
 }

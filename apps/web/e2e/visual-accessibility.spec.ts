@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "./speech-test";
-import AxeBuilder from "@axe-core/playwright";
-import { createProfile, startFree, bff } from "./helpers";
+import { createProfile, expectNoAxeViolations, startFree, bff } from "./helpers";
 async function capture(page: Page, name: string, axe = true) {
   await expect(page.locator(".loading")).toHaveCount(0);
   await expect(page.locator(".fallback")).toHaveCount(0);
@@ -8,10 +7,7 @@ async function capture(page: Page, name: string, axe = true) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
-  if (axe)
-    expect(
-      (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
-    ).toEqual([]);
+  if (axe) await expectNoAxeViolations(page);
   await page.screenshot({
     path: `test-results/visual-${test.info().project.name}-${name}.png`,
     fullPage: true,

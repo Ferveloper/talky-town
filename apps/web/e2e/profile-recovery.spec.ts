@@ -1,6 +1,5 @@
 import { expect, test } from "./speech-test";
-import AxeBuilder from "@axe-core/playwright";
-import { login, bff } from "./helpers";
+import { login, bff, expectNoAxeViolations } from "./helpers";
 test("recovers a committed profile after response loss only after adult confirmation", async ({
   page,
 }) => {
@@ -21,9 +20,7 @@ test("recovers a committed profile after response loss only after adult confirma
   await page.getByRole("button", { name: "Crear perfil", exact: true }).click();
   await expect(page.getByRole("button", { name: "Usar este perfil" })).toBeEnabled();
   await expect(page).toHaveURL(/profiles\/new$/);
-  expect(
-    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
-  ).toEqual([]);
+  await expectNoAxeViolations(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );

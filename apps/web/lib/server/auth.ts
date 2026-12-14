@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import type { AdultIdentity } from "@talkytown/shared";
 import { backendUrl, SESSION_COOKIE } from "./bff";
 export async function requireAdult(): Promise<AdultIdentity> {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) redirect("/login");
   try {
     const response = await fetch(backendUrl("/auth/me"), {

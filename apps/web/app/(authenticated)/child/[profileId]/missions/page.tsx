@@ -1,4 +1,4 @@
 import { ChildHomeScreen } from "@/components/profiles/screens";
-export default function Page({ params }: { params: { profileId: string } }) {
-  return <ChildHomeScreen profileId={params.profileId} missionsOnly />;
+export default async function Page({ params }: { params: Promise<{ profileId: string }> }) {
+  return <ChildHomeScreen profileId={(await params).profileId} missionsOnly />;
 }

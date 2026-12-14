@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { levelProgress } from "../src/gamification/gamification-rules";
 import { streakDays, threeDayAchievementAt } from "../src/gamification/streak-rules";
-import { badgeEligibility, genuineCorrection } from "../src/gamification/badge-rules";
+import {
+  badgeEligibility,
+  genuineCorrection,
+  type BadgeEvidence,
+} from "../src/gamification/badge-rules";
 import { badgeCatalog, synchronizeBadgeCatalog } from "../src/gamification/badge-catalog";
 import { memoryPrisma } from "./helpers/memory-prisma";
 const practice = (...dates: string[]) =>
@@ -109,5 +113,93 @@ describe("Phase 7 pure rules and independent catalog", () => {
     expect(await synchronizeBadgeCatalog(memory.db)).toEqual([badgeCatalog[0]!.code]);
     expect(memory.rows("childBadge")).toEqual(awards);
     expect(memory.rows("childProfile")).toEqual([]);
+  });
+});
+
+describe("badge eligibility tables (threshold, threshold minus one, negative)", () => {
+  const asOf = new Date("2026-05-30T12:00Z");
+  const day = (n: number) => `2026-05-${String(10 + n).padStart(2, "0")}T12:00Z`;
+  const same = (count: number) => practice(...Array<string>(count).fill(day(0)));
+  const guided = (count: number, missionCode = "meet-a-new-friend") =>
+    Array.from({ length: count }, (_, index) => ({
+      id: String(index + 1),
+      missionCode,
+      endedAt: new Date(day(index)),
+    }));
+  const empty: BadgeEvidence = { practice: [], guided: [], corrections: [] };
+  const earned = (evidence: Partial<typeof empty>, code: string) =>
+    (badgeEligibility({ ...empty, ...evidence }, asOf) as Record<string, Date | undefined>)[code];
+
+  it.each([
+    ["first-talk", "exact (1 turn)", { practice: same(1) }, true],
+    ["first-talk", "minus one (0 turns)", { practice: [] }, false],
+    [
+      "first-talk",
+      "negative (zero-XP and non-practice events)",
+      {
+        practice: [
+          { amount: 0, reason: "practice-turn", createdAt: new Date(day(0)) },
+          { amount: 5, reason: "mission-completed", createdAt: new Date(day(0)) },
+        ],
+      },
+      false,
+    ],
+    ["brave-speaker", "exact (10 turns)", { practice: same(10) }, true],
+    ["brave-speaker", "minus one (9 turns)", { practice: same(9) }, false],
+    [
+      "brave-speaker",
+      "negative (10 events but one rejected)",
+      {
+        practice: [...same(9), { amount: 0, reason: "practice-turn", createdAt: new Date(day(0)) }],
+      },
+      false,
+    ],
+    ["mission-complete", "exact (1 guided)", { guided: guided(1) }, true],
+    ["mission-complete", "minus one (0 guided)", { guided: [] }, false],
+    ["mission-complete", "negative (only practice)", { practice: same(20) }, false],
+    ["mission-hero", "exact (3 guided)", { guided: guided(3) }, true],
+    ["mission-hero", "minus one (2 guided)", { guided: guided(2) }, false],
+    ["mission-hero", "negative (only practice)", { practice: same(20) }, false],
+    ["animal-explorer", "exact (animal mission)", { guided: guided(1, "animal-adventure") }, true],
+    ["animal-explorer", "minus one (no guided)", { guided: [] }, false],
+    [
+      "animal-explorer",
+      "negative (other missions)",
+      { guided: guided(5, "space-explorer") },
+      false,
+    ],
+    ["kind-corrector", "exact (1 correction)", { corrections: [new Date(day(0))] }, true],
+    ["kind-corrector", "minus one (0 corrections)", { corrections: [] }, false],
+    [
+      "kind-corrector",
+      "negative (correction after asOf)",
+      { corrections: [new Date("2026-06-30T12:00Z")] },
+      false,
+    ],
+    [
+      "three-day-streak",
+      "exact (3 consecutive days)",
+      { practice: practice(day(0), day(1), day(2)) },
+      true,
+    ],
+    ["three-day-streak", "minus one (2 days)", { practice: practice(day(0), day(1)) }, false],
+    [
+      "three-day-streak",
+      "negative (gap in days)",
+      { practice: practice(day(0), day(1), day(3)) },
+      false,
+    ],
+  ] as const)("%s: %s", (code, _label, evidence, expected) => {
+    expect(earned(evidence as Partial<typeof empty>, code) !== undefined).toBe(expected);
+  });
+
+  it("awards each badge at the instant of the threshold event", () => {
+    expect(
+      earned(
+        { practice: practice(...Array.from({ length: 10 }, (_, i) => day(i % 2 === 0 ? 0 : 1))) },
+        "brave-speaker",
+      ),
+    ).toEqual(new Date(day(1)));
+    expect(earned({ guided: guided(3) }, "mission-hero")).toEqual(new Date(day(2)));
   });
 });

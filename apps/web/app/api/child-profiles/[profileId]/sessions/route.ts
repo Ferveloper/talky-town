@@ -6,11 +6,16 @@ const base = handler({
   path: ({ params }) =>
     `/child-profiles/${segment(params.profileId)}/sessions${params.query || ""}`,
 });
-export const GET = (request: NextRequest, context: { params: Record<string, string> }) => {
+export const GET = async (
+  request: NextRequest,
+  context: { params: Promise<Record<string, string>> },
+) => {
   const query = new URLSearchParams();
   for (const key of ["cursor", "limit"]) {
     const value = request.nextUrl.searchParams.get(key);
     if (value) query.set(key, value);
   }
-  return base(request, { params: { ...context.params, query: query.size ? `?${query}` : "" } });
+  return base(request, {
+    params: Promise.resolve({ ...(await context.params), query: query.size ? `?${query}` : "" }),
+  });
 };

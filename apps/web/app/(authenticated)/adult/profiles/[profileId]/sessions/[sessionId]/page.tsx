@@ -1,4 +1,8 @@
 import { AdultSessionScreen } from "@/components/parent/adult-session";
-export default function Page({ params }: { params: { profileId: string; sessionId: string } }) {
-  return <AdultSessionScreen {...params} />;
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ profileId: string; sessionId: string }>;
+}) {
+  return <AdultSessionScreen {...await params} />;
 }

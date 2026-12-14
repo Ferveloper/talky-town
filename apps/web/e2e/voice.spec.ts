@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
-import { createProfile, startFree, bff, send } from "./helpers";
+import { createProfile, expectNoAxeViolations, startFree, bff, send } from "./helpers";
 import { installSpeech, recognize } from "./speech-fakes";
 
 test("reviewed voice Animal Adventure preserves 45 XP/four badges and accessible playback", async ({
@@ -51,9 +50,7 @@ test("reviewed voice Animal Adventure preserves 45 XP/four badges and accessible
   expect(progress.xpTotal).toBe(45);
   expect(progress.badges).toHaveLength(4);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(
-    (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
-  ).toEqual([]);
+  await expectNoAxeViolations(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({
     path: `test-results/voice-${test.info().project.name}.png`,

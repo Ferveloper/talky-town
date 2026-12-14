@@ -5,10 +5,13 @@ import { NextRequest, NextResponse } from "next/server";
 export const SESSION_COOKIE = "talkytown_session";
 const cacheHeaders = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const maxBody = 16 * 1024;
-type Context = { params: Record<string, string> };
+type Params = Record<string, string>;
+// Next 15 passes route params as a Promise.
+type Context = { params: Promise<Params> };
+type ResolvedContext = { params: Params };
 type Options = {
   method: "GET" | "POST" | "PUT";
-  path: string | ((context: Context) => string);
+  path: string | ((context: ResolvedContext) => string);
   public?: boolean;
   bodyless?: boolean;
   login?: boolean;
@@ -70,7 +73,7 @@ async function readBody(request: NextRequest, bodyless: boolean) {
   }
 }
 export function handler(options: Options) {
-  return async (request: NextRequest, context: Context = { params: {} }) => {
+  return async (request: NextRequest, context: Context) => {
     if (options.method !== "GET") {
       if (
         request.headers.get("origin") !== origin() ||
@@ -83,7 +86,7 @@ export function handler(options: Options) {
       )
         return result({ code: "INVALID_BODY" }, 415);
     }
-    const token = cookies().get(SESSION_COOKIE)?.value;
+    const token = (await cookies()).get(SESSION_COOKIE)?.value;
     if (!options.public && !token) return clear(result({ code: "UNAUTHORIZED" }, 401));
     let body: string | undefined;
     if (options.method !== "GET") {
@@ -94,7 +97,10 @@ export function handler(options: Options) {
       }
     }
     if (options.logout) return clear(result({ ok: true }));
-    const path = typeof options.path === "function" ? options.path(context) : options.path;
+    const path =
+      typeof options.path === "function"
+        ? options.path({ params: await context.params })
+        : options.path;
     if (!path) return result({ code: "RESOURCE_NOT_FOUND" }, 404);
     const controller = new AbortController();
     const configured = Number(

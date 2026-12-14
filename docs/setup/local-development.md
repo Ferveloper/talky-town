@@ -77,6 +77,12 @@ catalog/profile `updatedAt` may change. Existing non-demo records are not remove
 The seed updates named demo profiles/catalog rows, so use a local demo database.
 The default unit suite (`pnpm test`) needs neither PostgreSQL nor API keys.
 
+To measure coverage, run `pnpm test:coverage`. It runs the same suite with
+`@vitest/coverage-v8` and fails if a package is under its threshold. Reports are written
+to `coverage/` in each package; open `coverage/index.html` for the HTML view. `pnpm test:db`
+and the Python sidecar have no coverage. See the
+[testing strategy](../development/testing-strategy.md).
+
 Phase 7 also supports `pnpm gamification:catalog` without demo seeding. Run
 `pnpm gamification:reconcile` to preview historical awards/cache repairs and add
 `--apply` to persist them, optionally with `--child-profile-id ID`. Catalog sync
