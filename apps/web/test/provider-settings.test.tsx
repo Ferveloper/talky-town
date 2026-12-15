@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
+import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProviderCatalogResponse } from "@talkytown/shared";
 import { api, ApiError } from "../lib/api";
-import { ProviderSettingsScreen } from "../components/providers/provider-settings";
+import {
+  ProviderSettingsScreen,
+  ProviderStatusCard,
+} from "../components/providers/provider-settings";
 
 vi.mock("../lib/api", async (original) => ({
   ...(await original<typeof import("../lib/api")>()),
@@ -106,6 +110,52 @@ describe("ProviderSettings", () => {
       "href",
       "/adult",
     );
+  });
+
+  it("keeps an edit made before the card's mount effects have run", async () => {
+    // Reproduces a CI race: the adult edits the model after the card is in the DOM but before
+    // React has flushed its passive effects. A native event keeps act() from flushing them first.
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const previous = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    try {
+      const edited = new Promise<void>((resolve) => {
+        const observer = new MutationObserver(() => {
+          const input = container.querySelector<HTMLInputElement>(
+            `input[aria-label="Modelo de ${cloud}"]`,
+          );
+          if (!input) return;
+          observer.disconnect();
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+            input,
+            "model-b",
+          );
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          resolve();
+        });
+        observer.observe(container, { childList: true, subtree: true });
+      });
+      root.render(
+        <ProviderStatusCard
+          item={catalog.items[1]!}
+          busy={false}
+          onSave={vi.fn()}
+          onTest={vi.fn()}
+        />,
+      );
+      await edited;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(within(container).getByLabelText(`Modelo de ${cloud}`)).toHaveValue("model-b");
+      expect(
+        within(container).getByRole("button", { name: "Guardar configuración" }),
+      ).toBeEnabled();
+    } finally {
+      root.unmount();
+      container.remove();
+      env.IS_REACT_ACT_ENVIRONMENT = previous;
+    }
   });
 
   it("saves a configuration without activating or testing it", async () => {
