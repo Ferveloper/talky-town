@@ -28,13 +28,15 @@ export function ProviderStatusCard({
   onSave: (type: AiProviderType, body: UpdateProviderConfigRequest) => Promise<void>;
   onTest: (type: AiProviderType) => Promise<void>;
 }) {
-  const [draft, setDraft] = useState<UpdateProviderConfigRequest>({
-    baseUrl: item.baseUrl || "",
-    model: item.model || "",
-  });
-  useEffect(() => {
-    setDraft({ baseUrl: item.baseUrl || "", model: item.model || "" });
-  }, [item.baseUrl, item.model]);
+  const saved = { baseUrl: item.baseUrl || "", model: item.model || "" };
+  const [draft, setDraft] = useState<UpdateProviderConfigRequest>(saved);
+  // Resync the draft when the saved configuration changes (after a save or a reload). This runs
+  // during render, not in an effect, so a late mount effect can never overwrite the first edit.
+  const [synced, setSynced] = useState(saved);
+  if (synced.baseUrl !== saved.baseUrl || synced.model !== saved.model) {
+    setSynced(saved);
+    setDraft(saved);
+  }
   const dirty = draft.baseUrl !== (item.baseUrl || "") || draft.model !== (item.model || "");
   return (
     <TalkyCard className="provider-card">

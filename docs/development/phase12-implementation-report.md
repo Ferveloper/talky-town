@@ -60,6 +60,7 @@ Decisions: [ADR 0020](../architecture/adr/0020-quality-gates.md) (quality gates)
 - **`eslint-plugin-react-hooks` 5.x.** Version 7's recommended set adds React Compiler rules (30 findings, 25 errors) that would force restructuring fetch-on-mount code; 5.x gives the hook rules the plan asked for.
 - **Smoke profile.** The smoke journey uses the demo-seeded Sofia profile, created for the browser run by `seedDemo`, and changes its XP, sessions and missions.
 - **Axe helper.** Next 15 streams `<title>`, so the shared `expectNoAxeViolations` helper waits for the title before the `document-title` check.
+- **Provider settings draft race.** After the merge, `Validate` on `develop` failed once in `provider-settings.test.tsx`: the first edit of a provider card was overwritten by the card's mount effect, which copied the saved configuration into the draft after the first paint. The card now resyncs the draft during render, only when the saved `baseUrl` or `model` changes, so the first edit is never lost. A regression test edits the card before its mount effects run: it fails on the old card and passes on the fix. The fix is on the phase branch and merged through a second pull request before the tag.
 
 ## Verification
 
@@ -79,7 +80,7 @@ Final acceptance run on the merge candidate (`09a4142`), on the shared OCI serve
 | Production build                                              | Pass                                          |
 | Playwright, five projects (with `smoke.spec.ts`)              | 121 passed, 4 skipped, 0 failed, 8.4 minutes  |
 | Speech sidecar (ruff, pytest)                                 | Unchanged; runs in the `Speech sidecar` job   |
-| GitHub CI run (Validate, Speech, Browser, CodeQL)             | On the pull request                           |
+| GitHub CI run (Validate, Speech, Browser, CodeQL)             | Green on the pull request after one re-run    |
 | Branch protection (`gh api .../branches/develop/protection`)  | Applied after merge                           |
 | Dependabot visible in Insights → Dependency graph             | Checked after merge                           |
 
@@ -107,6 +108,7 @@ Independent code review (`/code-review`, high effort, on the integrated branch):
 - `pnpm audit` depends on the npm advisory database, so a new advisory can turn `Validate` red without a code change (ADR 0020).
 - Seven moderate advisories remain below the audit threshold; Dependabot tracks them.
 - The smoke spec mutates the demo-seeded Sofia profile in the browser database.
+- One `Browser acceptance` run failed once in `adult-progress.spec.ts` (`mobile-small`): the click on a session link did not navigate within 5 seconds, and the re-run passed. The browser job keeps `trace: "off"` and no retries, so a repeat should be diagnosed with a trace before changing the spec.
 
 ## Readiness
 
