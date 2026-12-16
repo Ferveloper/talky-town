@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 20.9+
 - pnpm 9+
 - Docker and Docker Compose
 - Git

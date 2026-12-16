@@ -154,5 +154,5 @@ Level 2 adds `apps/speech`, a Python 3.12 FastAPI sidecar managed by uv (not a p
 - `eslint.config.mjs`: adds `eslint-plugin-react-hooks` and `eslint-plugin-jsx-a11y` for `apps/web/**/*.{ts,tsx}`.
 - `.github/workflows/ci.yml` (hardened), `.github/workflows/codeql.yml` and `.github/dependabot.yml`.
 - Docs: [testing strategy](testing-strategy.md) and [ADR 0020](../architecture/adr/0020-quality-gates.md).
-- `apps/web` runs Next.js 15 and React 19: pages, route handlers and the BFF `handler` in `lib/server/bff.ts` await `params` and `cookies()`; `lib/use-latest.ts` keeps mount effects on the latest callback.
+- `apps/web` runs Next.js 16 (Turbopack) and React 19 ([ADR 0021](../architecture/adr/0021-nextjs-16-upgrade.md)): pages, route handlers and the BFF `handler` in `lib/server/bff.ts` await `params` and `cookies()`; `lib/use-latest.ts` keeps mount effects on the latest callback. `next-env.d.ts` is generated and not tracked; `pnpm typecheck` creates it with `next typegen`.
 - No Prisma schema or migration change.

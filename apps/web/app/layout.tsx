@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { NavigationWakeUp } from "@/components/layout/navigation-wake-up";
 import { PendingRetention } from "@/components/safety/pending-retention";
 
 import "./globals.css";
@@ -21,7 +20,6 @@ export default function RootLayout({
     <html lang="es">
       <body>
         <PendingRetention />
-        <NavigationWakeUp />
         <a className="skip-link" href="#main-content">
           Saltar al contenido
         </a>

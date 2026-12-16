@@ -65,4 +65,5 @@ Phase 11: [adult progress contracts](api/phase11-adult-progress-contracts.md),
 
 Phase 12: [testing strategy](development/testing-strategy.md),
 [quality gates ADR](architecture/adr/0020-quality-gates.md),
+[Next.js 16 upgrade ADR](architecture/adr/0021-nextjs-16-upgrade.md),
 [implementation report](development/phase12-implementation-report.md).

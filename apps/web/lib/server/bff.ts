@@ -6,7 +6,7 @@ export const SESSION_COOKIE = "talkytown_session";
 const cacheHeaders = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const maxBody = 16 * 1024;
 type Params = Record<string, string>;
-// Next 15 passes route params as a Promise.
+// Next.js passes route params as a Promise.
 type Context = { params: Promise<Params> };
 type ResolvedContext = { params: Params };
 type Options = {
