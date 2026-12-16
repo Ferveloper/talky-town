@@ -38,6 +38,8 @@ Decisions: [ADR 0020](../architecture/adr/0020-quality-gates.md) (quality gates)
 | `daa7d1f` | test(coverage): leave a small branch margin in the shared thresholds (review)          |
 | `d3547f6` | ci(github): skip coverage reporting when the coverage step never ran (review)          |
 | `09a4142` | fix(web): align react with the next 15 runtime (review)                                |
+| `88f2791` | docs(quality): document the testing strategy and quality gates (WP7)                   |
+| `dada357` | fix(web): keep the first provider edit when the card mounts late (post-merge)          |
 
 ## Behavior
 
@@ -48,41 +50,41 @@ Decisions: [ADR 0020](../architecture/adr/0020-quality-gates.md) (quality gates)
 | CI                  | A new push cancels the previous run of the same pull request. Jobs have time limits and read-only token permissions. `pnpm audit --prod --audit-level=high` runs in `Validate`. |
 | Artifacts           | `coverage-report` (Validate) and `playwright-report` (Browser acceptance, renamed from `phase9-browser-report`), kept 7 days. Coverage table in the job summary.                |
 | Security automation | Dependabot opens weekly grouped pull requests to `develop`. CodeQL analyses JavaScript/TypeScript and Python on pull requests, pushes to `develop` and weekly.                  |
-| Branch `develop`    | Requires a pull request and the checks Validate, Speech sidecar, Browser acceptance and CodeQL. No required reviews. Administrators may bypass.                                 |
+| Branch `develop`    | Requires a pull request and the checks Validate, Speech sidecar, Browser acceptance and both CodeQL analyses. No required reviews. Administrators may bypass.                   |
 
 ## Decisions and deviations
 
 - **Baseline thresholds, not fixed targets.** Each threshold is the measured baseline rounded down, raised after the new tests (ADR 0020).
 - **No Python or `test:db` coverage.** Out of scope; their evidence is the roadmap matrix in the testing strategy.
 - **No required reviews.** The project has one author; `enforce_admins` stays off.
-- **Protection applied after merge.** Branch protection is a repository setting, applied with the owner's confirmation once CI is green on `develop`.
+- **Protection applied after merge.** Branch protection is a repository setting, applied with the owner's confirmation once CI was green on `develop`. It does not require the branch to be up to date with `develop` (`strict: false`), so open Dependabot pull requests do not need a rebase after every merge.
 - **Next.js 15 and React 19.** Not planned. The first `pnpm audit --prod --audit-level=high` found high advisories in Next.js 14 and transitive packages, so `next` moved to 15.5 (async `cookies()` and `params` in pages, route handlers and the BFF) and root `pnpm.overrides` fix the transitive ones. The review then found that Next 15 renders the App Router with React 19 while the tests used React 18, so `react`, `react-dom` and their types moved to 19 (ADR 0020, amending ADR 0013).
 - **`eslint-plugin-react-hooks` 5.x.** Version 7's recommended set adds React Compiler rules (30 findings, 25 errors) that would force restructuring fetch-on-mount code; 5.x gives the hook rules the plan asked for.
 - **Smoke profile.** The smoke journey uses the demo-seeded Sofia profile, created for the browser run by `seedDemo`, and changes its XP, sessions and missions.
 - **Axe helper.** Next 15 streams `<title>`, so the shared `expectNoAxeViolations` helper waits for the title before the `document-title` check.
-- **Provider settings draft race.** After the merge, `Validate` on `develop` failed once in `provider-settings.test.tsx`: the first edit of a provider card was overwritten by the card's mount effect, which copied the saved configuration into the draft after the first paint. The card now resyncs the draft during render, only when the saved `baseUrl` or `model` changes, so the first edit is never lost. A regression test edits the card before its mount effects run: it fails on the old card and passes on the fix. The fix is on the phase branch and merged through a second pull request before the tag.
+- **Provider settings draft race.** After the merge, `Validate` on `develop` failed once in `provider-settings.test.tsx`: the first edit of a provider card was overwritten by the card's mount effect, which copied the saved configuration into the draft after the first paint. The card now resyncs the draft during render, only when the saved `baseUrl` or `model` changes, so the first edit is never lost. A regression test edits the card before its mount effects run: it fails on the old card and passes on the fix. The fix (`dada357`) is on the phase branch and was merged through a second pull request (#21, merge `66f7d74`) before the tag.
 
 ## Verification
 
 Final acceptance run on the merge candidate (`09a4142`), on the shared OCI server with isolated databases:
 
-| Gate                                                          | Result                                        |
-| ------------------------------------------------------------- | --------------------------------------------- |
-| Prettier (`format:check`), lint, TypeScript                   | Pass                                          |
-| `pnpm audit --prod --audit-level=high`                        | Pass (no high or critical; 7 moderate remain) |
-| API unit/HTTP                                                 | 758 passed                                    |
-| AI core                                                       | 95 passed                                     |
-| Shared                                                        | 22 passed                                     |
-| Web unit/components/BFF                                       | 200 passed                                    |
-| Total unit/HTTP/component                                     | 1075 passed                                   |
-| Coverage per package (lines, branches, functions, statements) | See the coverage table below                  |
-| PostgreSQL integration (`test:db`)                            | 160 passed                                    |
-| Production build                                              | Pass                                          |
-| Playwright, five projects (with `smoke.spec.ts`)              | 121 passed, 4 skipped, 0 failed, 8.4 minutes  |
-| Speech sidecar (ruff, pytest)                                 | Unchanged; runs in the `Speech sidecar` job   |
-| GitHub CI run (Validate, Speech, Browser, CodeQL)             | Green on the pull request after one re-run    |
-| Branch protection (`gh api .../branches/develop/protection`)  | Applied after merge                           |
-| Dependabot visible in Insights → Dependency graph             | Checked after merge                           |
+| Gate                                                          | Result                                                                                                               |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Prettier (`format:check`), lint, TypeScript                   | Pass                                                                                                                 |
+| `pnpm audit --prod --audit-level=high`                        | Pass (no high or critical; 7 moderate remain)                                                                        |
+| API unit/HTTP                                                 | 758 passed                                                                                                           |
+| AI core                                                       | 95 passed                                                                                                            |
+| Shared                                                        | 22 passed                                                                                                            |
+| Web unit/components/BFF                                       | 200 passed                                                                                                           |
+| Total unit/HTTP/component                                     | 1075 passed                                                                                                          |
+| Coverage per package (lines, branches, functions, statements) | See the coverage table below                                                                                         |
+| PostgreSQL integration (`test:db`)                            | 160 passed                                                                                                           |
+| Production build                                              | Pass                                                                                                                 |
+| Playwright, five projects (with `smoke.spec.ts`)              | 121 passed, 4 skipped, 0 failed, 8.4 minutes                                                                         |
+| Speech sidecar (ruff, pytest)                                 | Unchanged; runs in the `Speech sidecar` job                                                                          |
+| GitHub CI run (Validate, Speech, Browser, CodeQL)             | Green on pull request #13 after one re-run, on pull request #21 and on `develop` at `66f7d74`                        |
+| Branch protection (`gh api .../branches/develop/protection`)  | Applied on 2026-12-15: pull request, 5 required checks, no reviews, administrators exempt, no force push or deletion |
+| Dependabot version updates                                    | First weekly run opened 7 pull requests (#14–#20)                                                                    |
 
 Coverage on the merge candidate (measured, then threshold):
 
@@ -93,7 +95,7 @@ Coverage on the merge candidate (measured, then threshold):
 | `packages/shared`  | 100% (100)  | 100% (98)   | 100% (100)  | 100% (100)  |
 | `packages/ai-core` | 98.97% (98) | 96.15% (96) | 94.73% (94) | 98.97% (98) |
 
-Web coverage rose from 75.69% lines, 85.33% branches and 76.27% functions with the new component tests. The shared branch threshold keeps a two-point margin for defensive branches in future helpers.
+Web coverage rose from 75.69% lines, 85.33% branches and 76.27% functions with the new component tests. The post-merge fix (`dada357`) was re-run on OCI: format, lint, typecheck and 201 web tests pass, and web coverage stays at 90.88% lines, 86.98% branches and 80.84% functions. The shared branch threshold keeps a two-point margin for defensive branches in future helpers.
 
 Phase 11 reference: 923 unit/HTTP/component tests, 160 PostgreSQL tests, 116 Playwright passes in 5 projects.
 
@@ -108,8 +110,9 @@ Independent code review (`/code-review`, high effort, on the integrated branch):
 - `pnpm audit` depends on the npm advisory database, so a new advisory can turn `Validate` red without a code change (ADR 0020).
 - Seven moderate advisories remain below the audit threshold; Dependabot tracks them.
 - The smoke spec mutates the demo-seeded Sofia profile in the browser database.
+- Dependabot's first run left major upgrades open (NestJS 12 packages and Vitest 5); each needs its own review and is not part of this phase.
 - One `Browser acceptance` run failed once in `adult-progress.spec.ts` (`mobile-small`): the click on a session link did not navigate within 5 seconds, and the re-run passed. The browser job keeps `trace: "off"` and no retries, so a repeat should be diagnosed with a trace before changing the spec.
 
 ## Readiness
 
-Ready for review and merge into `develop`: every local gate passes, all review findings are fixed and the docs and ADR 0020 match the shipped behavior. CI, branch protection and Dependabot are checked on GitHub as part of the merge. Tag after merge: `v0.11-testing-quality`.
+Phase 12 is closed. It was merged into `develop` through pull request #13 (merge `0899a7a`) and the post-merge fix through pull request #21 (merge `66f7d74`). CI is green on `develop`, branch protection is applied, Dependabot is running and the tag is `v0.11-testing-quality`.
