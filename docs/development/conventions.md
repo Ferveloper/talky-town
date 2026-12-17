@@ -77,6 +77,7 @@ awards or vocabulary counters. Never reset a developer's existing database impli
 - Every new behavior needs a test for the failure and the unsafe case, not only the happy path. Assert behavior, not that code ran.
 - Run `pnpm test:coverage` before pushing. Coverage thresholds are per package and only go up; lowering one needs a reason in the pull request.
 - A real provider failure must be asserted as a controlled error with no stored turn and no XP, and never as a Mock reply.
+- Do not commit `next-env.d.ts` and do not add `"type"` to `packages/shared/package.json` ([ADR 0021](../architecture/adr/0021-nextjs-16-upgrade.md)).
 - Lint rules `react-hooks` and `jsx-a11y` apply to `apps/web`. Fix findings; disable a rule only with a comment that explains why.
 - Pull requests to `develop` need green `Validate`, `Speech sidecar`, `Browser acceptance` and CodeQL checks ([ADR 0020](../architecture/adr/0020-quality-gates.md)).
 

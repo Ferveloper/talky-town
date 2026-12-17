@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for Phase 12. Product decisions of the project owner on 2026-12-11. Extends the CI introduced in Phase 2.
+Accepted for Phase 12. Product decisions of the project owner on 2026-12-11. Extends the CI introduced in Phase 2. Decision 8 is amended by [ADR 0021](0021-nextjs-16-upgrade.md): the web app now runs Next.js 16.
 
 ## Context
 

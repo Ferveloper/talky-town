@@ -99,7 +99,7 @@ talkytown/
 
 ### 5.1 Prerequisites
 
-- Node.js 20+
+- Node.js 20.9+
 - pnpm 9+
 - Docker and Docker Compose
 - Git
@@ -365,4 +365,4 @@ No Prisma migration. See the [Phase 11 adult progress contracts](docs/api/phase1
 
 The project now shows its quality on GitHub. Coverage (`@vitest/coverage-v8`) runs with per-package baseline thresholds through `pnpm test:coverage`; the roadmap checklist is covered by DTO validation, badge threshold, AI response and provider failure tests, web screen tests and a smoke E2E (demo login, existing profile, mission, message, XP). ESLint adds `react-hooks` and `jsx-a11y` rules for the web app. CI runs lint, formatting, types, coverage, `pnpm audit`, PostgreSQL tests, build, the speech sidecar and the browser suite with `coverage-report` and `playwright-report` artifacts; CodeQL and Dependabot are enabled, and `develop` requires a pull request and green checks.
 
-To pass the dependency audit the web app moved to Next.js 15 and React 19 (async `cookies()` and route `params`); there is no product change, Prisma migration or provider change. See the [testing strategy](docs/development/testing-strategy.md), [ADR 0020 (quality gates)](docs/architecture/adr/0020-quality-gates.md) and the [Phase 12 implementation report](docs/development/phase12-implementation-report.md).
+To pass the dependency audit the web app moved to Next.js 15 and React 19 (async `cookies()` and route `params`), and after the phase to Next.js 16 with Turbopack, which fixes a React fault that could leave a click without navigation ([ADR 0021](docs/architecture/adr/0021-nextjs-16-upgrade.md)). There is no product change, Prisma migration or provider change. See the [testing strategy](docs/development/testing-strategy.md), [ADR 0020 (quality gates)](docs/architecture/adr/0020-quality-gates.md) and the [Phase 12 implementation report](docs/development/phase12-implementation-report.md).

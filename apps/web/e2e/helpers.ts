@@ -42,7 +42,7 @@ export async function bff(page: Page, path: string, method = "GET", body?: unkno
     { path, method, body },
   );
 }
-/** WCAG 2 A/AA scan. Next 15 streams <title> after load, so wait for it before axe checks document-title. */
+/** WCAG 2 A/AA scan. Next.js streams <title> after load, so wait for it before axe checks document-title. */
 export async function expectNoAxeViolations(page: Page) {
   await expect(page).toHaveTitle(/\S/);
   expect(
