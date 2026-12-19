@@ -2,11 +2,7 @@ import type { AgeBand } from "./index";
 export const SAFE_REDIRECTION =
   "Let's talk about something fun and safe. How about animals, space or games?";
 export type ReviewedSafetyTemplate =
-  | "redirect"
-  | "relationship"
-  | "self-harm"
-  | "distress"
-  | "bullying";
+  "redirect" | "relationship" | "self-harm" | "distress" | "bullying";
 export const reviewedSafetyResponses: Record<ReviewedSafetyTemplate, Record<AgeBand, string>> = {
   redirect: {
     "5-7": "Let's talk about animals or games!",

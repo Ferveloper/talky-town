@@ -6,10 +6,7 @@ import type { MissionSummary } from "./index";
  * what children, providers and the frontend can read. English texts accept `{avatar}`.
  */
 export type MissionCode =
-  | "meet-a-new-friend"
-  | "animal-adventure"
-  | "ice-cream-shop"
-  | "space-explorer";
+  "meet-a-new-friend" | "animal-adventure" | "ice-cream-shop" | "space-explorer";
 
 export type MissionObjective = {
   key: string;

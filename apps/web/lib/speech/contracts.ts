@@ -12,13 +12,7 @@ export type InputPhase =
   | "cancelled"
   | "failed";
 export type OutputPhase =
-  | "loading-voices"
-  | "idle"
-  | "preparing"
-  | "speaking"
-  | "ended"
-  | "stopped"
-  | "failed";
+  "loading-voices" | "idle" | "preparing" | "speaking" | "ended" | "stopped" | "failed";
 export type Capability = { available: boolean; reason: string };
 export interface NativeRecognition {
   lang: string;

@@ -7,7 +7,7 @@ const width = bytes.readUInt32BE(16),
 if (bytes[24] !== 8 || bytes[25] !== 6 || bytes[28] !== 0)
   throw new Error("Expected non-interlaced 8-bit RGBA PNG.");
 const compressed = [];
-for (let offset = 8; offset < bytes.length; ) {
+for (let offset = 8; offset < bytes.length;) {
   const length = bytes.readUInt32BE(offset),
     type = bytes.toString("ascii", offset + 4, offset + 8);
   if (type === "IDAT") compressed.push(bytes.subarray(offset + 8, offset + 8 + length));
