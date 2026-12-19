@@ -9,13 +9,16 @@ updates:
     groups:
       # Framework families move together: a lone major of one package breaks
       # its siblings (@nestjs/testing 12 needs @nestjs/common 12, Vitest 5
-      # needs @vitest/coverage-v8 5). Dependabot uses the first matching group.
+      # needs @vitest/coverage-v8 5). Dependabot does not pick the first
+      # matching group: it treats a group with update-types as more specific,
+      # so npm-minor-patch must exclude these families explicitly.
       nestjs:
         patterns: ["@nestjs/*"]
       vitest:
         patterns: ["vitest", "@vitest/*"]
       npm-minor-patch:
         update-types: ["minor", "patch"]
+        exclude-patterns: ["@nestjs/*", "vitest", "@vitest/*"]
   - package-ecosystem: uv
     directory: /apps/speech
     target-branch: develop
