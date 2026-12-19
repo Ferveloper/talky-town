@@ -1,0 +1,40 @@
+# Keep the build context small and free of local state or secrets.
+.git
+.gitignore
+.github
+.claude
+.design
+.turbo
+.pnpm-store
+**/node_modules
+**/.next
+**/dist
+**/build
+**/coverage
+**/*.tsbuildinfo
+playwright-report
+test-results
+.codex-logs
+tmp
+.temp
+logs
+*.log
+
+# Secrets: only the documented examples are needed (Prisma generate reads .env.example).
+**/.env
+**/.env.*
+!.env.example
+deploy/demo/.env
+deploy/demo/models
+
+# Speech sidecar: its own context (apps/speech/.dockerignore); never ship models or venvs here.
+apps/speech/models
+apps/speech/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+apps/speech/samples
+
+# Docs and tooling that no image needs.
+docs
+*.md
