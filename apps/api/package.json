@@ -23,7 +23,7 @@
     "@nestjs/jwt": "^12.0.5",
     "@nestjs/platform-express": "^10.4.22",
     "@nestjs/swagger": "^8.1.1",
-    "@prisma/client": "^6.19.3",
+    "@prisma/client": "^7.10.1",
     "@talkytown/ai-core": "workspace:*",
     "@talkytown/shared": "workspace:*",
     "class-transformer": "^0.5.1",
