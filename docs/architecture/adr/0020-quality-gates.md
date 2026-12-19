@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for Phase 12. Product decisions of the project owner on 2026-12-11. Extends the CI introduced in Phase 2. Decision 8 is amended by [ADR 0021](0021-nextjs-16-upgrade.md): the web app now runs Next.js 16.
+Accepted for Phase 12. Product decisions of the project owner on 2026-12-11. Extends the CI introduced in Phase 2. Decision 8 is amended by [ADR 0021](0021-nextjs-16-upgrade.md): the web app now runs Next.js 16. Decision 3 gained the `nestjs` and `vitest` Dependabot groups on 2026-12-19.
 
 ## Context
 
@@ -18,7 +18,7 @@ The ESLint setup also had no React or accessibility rules, although the child an
 
 1. **Coverage with baseline thresholds.** Use `@vitest/coverage-v8` (same major as Vitest) in `apps/api`, `apps/web`, `packages/shared` and `packages/ai-core`. Each package sets thresholds for lines, branches, functions and statements equal to the measured baseline rounded down to an integer. Thresholds are recalculated once at the end of the Phase 12 test work packages and only raised afterwards (ratchet). `pnpm test:coverage` replaces `pnpm test` in CI, uploads the `coverage-report` artifact and writes a table to the job summary. `test:db` and Python have no coverage.
 2. **Required checks on `develop`.** Branch protection on `develop` requires a pull request and these checks: `Validate`, `Speech sidecar (Python 3.12)`, `Browser acceptance (Node 20 / Linux)` and CodeQL. No approving review is required, because the project has a single author. `enforce_admins` is off, so the owner can bypass in an emergency. Force pushes and branch deletion stay blocked. The protection is applied after the Phase 12 merge, with the owner's confirmation.
-3. **Dependabot.** `.github/dependabot.yml` watches `npm` (root), `uv` (`apps/speech`) and `github-actions`. Updates are weekly, grouped, target `develop` and have a limit of open pull requests.
+3. **Dependabot.** `.github/dependabot.yml` watches `npm` (root), `uv` (`apps/speech`) and `github-actions`. Updates are weekly, grouped, target `develop` and have a limit of open pull requests. In `npm`, the `nestjs` (`@nestjs/*`) and `vitest` (`vitest`, `@vitest/*`) groups come before `npm-minor-patch` and take every update type, so a major upgrade of a framework family arrives as one pull request. Added on 2026-12-19, after a lone `@nestjs/testing` 12 and a lone Vitest 5 failed CI because their sibling packages stayed on the old major.
 4. **CodeQL.** `.github/workflows/codeql.yml` analyses `javascript-typescript` and `python`, on pull requests and pushes to `develop` and once a week, with `security-events: write`.
 5. **Dependency audit.** CI runs `pnpm audit --prod --audit-level=high`. A finding is fixed by updating the dependency. If no fix exists, an `--ignore` entry is allowed only with a written justification in the workflow or in the Phase 12 report.
 6. **ESLint for the web app.** Add `eslint-plugin-react-hooks` and `eslint-plugin-jsx-a11y` (recommended configs) for `apps/web/**/*.{ts,tsx}`. Findings are fixed in code. A disabled rule needs a comment explaining why.
