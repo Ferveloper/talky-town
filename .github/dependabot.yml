@@ -7,6 +7,13 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Framework families move together: a lone major of one package breaks
+      # its siblings (@nestjs/testing 12 needs @nestjs/common 12, Vitest 5
+      # needs @vitest/coverage-v8 5). Dependabot uses the first matching group.
+      nestjs:
+        patterns: ["@nestjs/*"]
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
       npm-minor-patch:
         update-types: ["minor", "patch"]
   - package-ecosystem: uv
