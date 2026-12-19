@@ -16,9 +16,11 @@ updates:
         patterns: ["@nestjs/*"]
       vitest:
         patterns: ["vitest", "@vitest/*"]
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
       npm-minor-patch:
         update-types: ["minor", "patch"]
-        exclude-patterns: ["@nestjs/*", "vitest", "@vitest/*"]
+        exclude-patterns: ["@nestjs/*", "vitest", "@vitest/*", "prisma", "@prisma/*"]
   - package-ecosystem: uv
     directory: /apps/speech
     target-branch: develop
