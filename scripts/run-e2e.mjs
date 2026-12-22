@@ -15,10 +15,10 @@ const env = {
   ...process.env,
   DATABASE_URL: database,
   NODE_ENV: "production",
-  API_PORT: "3101",
-  API_CORS_ORIGIN: "http://localhost:3100",
-  WEB_APP_ORIGIN: "http://localhost:3100",
-  TALKYTOWN_API_URL: "http://localhost:3101",
+  API_PORT: "3201",
+  API_CORS_ORIGIN: "http://localhost:3200",
+  WEB_APP_ORIGIN: "http://localhost:3200",
+  TALKYTOWN_API_URL: "http://localhost:3201",
   DEMO_AUTH_ENABLED: "true",
   // The browser suite drives the passwordless demo flow against a production-mode build.
   DEMO_AUTH_MODE: "open",
@@ -34,7 +34,7 @@ const env = {
   AI_CLOUD_API_KEY: "",
   AI_LOCAL_API_KEY: "",
   // Deterministic stand-in for the optional Python speech sidecar (scripts/e2e-speech.cjs).
-  SPEECH_SERVICE_URL: "http://127.0.0.1:3102",
+  SPEECH_SERVICE_URL: "http://127.0.0.1:3202",
   SPEECH_SERVICE_TOKEN: "isolated-browser-speech-token-at-least-32-chars",
   SPEECH_TIMEOUT_MS: "5000",
 };

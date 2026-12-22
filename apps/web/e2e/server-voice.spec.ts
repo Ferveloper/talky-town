@@ -3,7 +3,7 @@ import { createProfile, expectNoAxeViolations, startFree, send } from "./helpers
 import { installSpeech } from "./speech-fakes";
 
 // Loopback-only control endpoint of scripts/e2e-speech.cjs (the apps/speech stand-in).
-const SPEECH = "http://127.0.0.1:3102/__state";
+const SPEECH = "http://127.0.0.1:3202/__state";
 type SpeechState = { requests: Record<string, unknown>[] };
 const configure = (request: APIRequestContext, state: Record<string, unknown>) =>
   request.post(SPEECH, { data: state });

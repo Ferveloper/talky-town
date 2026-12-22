@@ -45,7 +45,7 @@ pnpm exec playwright install chromium
 pnpm e2e
 ```
 
-On Bash, prefix E2E_DATABASE_URL to pnpm e2e. The runner rejects non-loopback hosts or database names without \_e2e, applies migrations, creates a uniquely owned demo adult, builds all packages, starts real production Next/Nest on 3100/3101, and cleans only that adult's fixtures. Ports must be free. E2E_SKIP_BUILD=1 is for a known current build only. Use --project=desktop for a targeted run.
+On Bash, prefix E2E_DATABASE_URL to pnpm e2e. The runner rejects non-loopback hosts or database names without \_e2e, applies migrations, creates a uniquely owned demo adult, builds all packages, starts real production Next/Nest on 3200/3201, and cleans only that adult's fixtures. Ports must be free. E2E_SKIP_BUILD=1 is for a known current build only. Use --project=desktop for a targeted run.
 
 The scripted provider test binds 127.0.0.1:1234. It fails if the port is occupied and never connects to an existing LLM. Real keys are blank. Browser traces are off; screenshots and HTML reports use fictional test fixtures. GitHub Actions uses Node 20/Linux and its own PostgreSQL service.
 

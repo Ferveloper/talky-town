@@ -177,7 +177,7 @@ cd deploy/demo
 ./deploy.sh <git-ref>                 # build, start, health checks, smoke test
 ```
 
-Open `http://127.0.0.1:3100` and sign in with `DEMO_USER_EMAIL` (default `demo@talkytown.local`) and the password you set. To avoid clashing with `pnpm e2e` (which uses ports 3100 to 3102), set `WEB_PORT` and `COMPOSE_PROJECT_NAME` in `deploy/demo/.env` and make `WEB_APP_ORIGIN` match. Operation, redeploys, rollback and troubleshooting: [deployment guide](../deployment.md).
+Open `http://127.0.0.1:3100` and sign in with `DEMO_USER_EMAIL` (default `demo@talkytown.local`) and the password you set. `pnpm e2e` uses ports 3200 to 3202, so it never clashes with this stack. To run a second copy, set `WEB_PORT` and `COMPOSE_PROJECT_NAME` in `deploy/demo/.env` and make `WEB_APP_ORIGIN` match. Operation, redeploys, rollback and troubleshooting: [deployment guide](../deployment.md).
 
 Two Playwright runs sit beside `pnpm e2e` and are not part of it:
 

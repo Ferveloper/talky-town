@@ -319,7 +319,7 @@ See the [frontend walkthrough](docs/setup/phase8-frontend-walkthrough.md),
 
 Browser acceptance requires a separate loopback PostgreSQL database ending in \_e2e:
 set E2E_DATABASE_URL, install Chromium with pnpm exec playwright install chromium,
-then run pnpm e2e. The runner builds real apps on ports 3100/3101 and cleans only
+then run pnpm e2e. The runner builds real apps on ports 3200/3201 and cleans only
 its uniquely owned fictional fixtures. Do not reset the development database.
 
 Phase 7: [API and badge criteria](docs/api/phase7-gamification-contracts.md),

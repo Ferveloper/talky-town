@@ -8,7 +8,7 @@ export default defineConfig({
   workers: 1,
   timeout: 60000,
   reporter: [["list"], ["html", { open: "never" }]],
-  use: { baseURL: "http://localhost:3100", trace: "off", screenshot: "only-on-failure" },
+  use: { baseURL: "http://localhost:3200", trace: "off", screenshot: "only-on-failure" },
   projects: [
     {
       name: "desktop",
@@ -28,19 +28,19 @@ export default defineConfig({
   webServer: [
     {
       command: "node scripts/e2e-speech.cjs",
-      url: "http://127.0.0.1:3102/health",
+      url: "http://127.0.0.1:3202/health",
       reuseExistingServer: false,
       timeout: 30000,
     },
     {
       command: "node scripts/e2e-api.cjs",
-      url: "http://localhost:3101/health",
+      url: "http://localhost:3201/health",
       reuseExistingServer: false,
       timeout: 60000,
     },
     {
-      command: "pnpm --filter @talkytown/web exec next start --port 3100",
-      url: "http://localhost:3100",
+      command: "pnpm --filter @talkytown/web exec next start --port 3200",
+      url: "http://localhost:3200",
       reuseExistingServer: false,
       timeout: 60000,
     },
