@@ -103,6 +103,9 @@ services:
       DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-demo@talkytown.local}
       DEMO_USER_ALIAS: ${DEMO_USER_ALIAS:-Demo Tutor}
       DEMO_PASSWORD_HASH: ${DEMO_PASSWORD_HASH:-}
+      RATE_LIMIT_GLOBAL_PER_MINUTE: ${RATE_LIMIT_GLOBAL_PER_MINUTE:-240}
+      RATE_LIMIT_LOGIN_PER_MINUTE: ${RATE_LIMIT_LOGIN_PER_MINUTE:-5}
+      RATE_LIMIT_TURNS_PER_MINUTE: ${RATE_LIMIT_TURNS_PER_MINUTE:-30}
       ENABLE_SAFETY_GUARDRAILS: "true"
       STORE_RAW_AUDIO: "false"
       SPEECH_SERVICE_URL: ${SPEECH_SERVICE_URL:-http://speech:8100}
@@ -117,11 +120,11 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      # TODO(phase-13 integration): switch to /health/ready once session B adds that endpoint.
+      # /health/ready also checks the database, so `web` only starts once the API can serve.
       test:
         - CMD-SHELL
         - >-
-          node -e "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+          node -e "fetch('http://127.0.0.1:3001/health/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
       interval: 10s
       timeout: 5s
       retries: 6
@@ -170,6 +173,9 @@ services:
     <<: [*hardening, *logging]
     build:
       context: ../../apps/speech
+      # Build-time only. uv's burst of DNS lookups fails (EAI_AGAIN) behind rootless podman's
+      # network DNS on this host; the host resolver copes. The running container is unaffected.
+      network: host
     container_name: ${COMPOSE_PROJECT_NAME:-talkytown-demo}-speech
     restart: unless-stopped
     cpus: 1.0

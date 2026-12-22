@@ -1,5 +1,6 @@
 // Prints the scrypt hash of the password read from stdin: scrypt$N$r$p$saltBase64$hashBase64.
-// The password never travels through argv or the environment. The API verifies this format.
+// The password never travels through argv or the environment. The API verifies this format
+// (apps/api/src/auth/password-hash.ts) and normalizes the password to NFKC before hashing, as here.
 import { randomBytes, scryptSync } from "node:crypto";
 
 const N = 16384;
@@ -21,5 +22,5 @@ if (password.length === 0) {
 }
 
 const salt = randomBytes(SALT_BYTES);
-const hash = scryptSync(password, salt, KEY_BYTES, { N, r, p });
+const hash = scryptSync(password.normalize("NFKC"), salt, KEY_BYTES, { N, r, p });
 console.log(`scrypt$${N}$${r}$${p}$${salt.toString("base64")}$${hash.toString("base64")}`);

@@ -78,7 +78,15 @@ main() {
   fi
 
   step "Building images"
-  dc build
+  # Package downloads inside rootless podman builds sometimes fail on transient DNS errors:
+  # layers already built are cached, so a retry only repeats the failed step.
+  local build_attempt
+  for build_attempt in 1 2 3; do
+    dc build && break
+    [ "$build_attempt" -lt 3 ] || die "image build failed after 3 attempts."
+    echo "build failed (attempt $build_attempt/3), retrying in 10 s" >&2
+    sleep 10
+  done
 
   step "Starting the stack (postgres, migrations and seed, api, web, speech)"
   dc up -d --remove-orphans || {

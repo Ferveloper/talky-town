@@ -11,7 +11,8 @@ die() {
 # Reads KEY from .env without sourcing it: values such as the scrypt hash contain `$`.
 env_get() {
   [ -f "$ENV_FILE" ] || return 0
-  sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
+  # Drops one pair of surrounding single quotes (DEMO_PASSWORD_HASH='scrypt$...').
+  sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 | sed "s/^'\(.*\)'\$/\1/"
 }
 
 # Node is needed only by set-password.sh; fall back to the server's toolchain file.

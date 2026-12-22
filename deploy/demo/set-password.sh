@@ -23,11 +23,12 @@ unset password
 umask 077
 tmp="$(mktemp "$ENV_FILE.XXXXXX")"
 trap 'rm -f "$tmp"' EXIT
-# ENVIRON keeps `$` and `/` in the hash literal (awk -v and sed would mangle them).
+# ENVIRON keeps `$` and `/` in the hash literal (awk -v and sed would mangle them). The value is
+# written in single quotes (\047): docker-compose and dotenv tooling then never expand the `$`.
 HASH="$hash" awk '
-  /^DEMO_PASSWORD_HASH=/ { print "DEMO_PASSWORD_HASH=" ENVIRON["HASH"]; done = 1; next }
+  /^DEMO_PASSWORD_HASH=/ { print "DEMO_PASSWORD_HASH=\047" ENVIRON["HASH"] "\047"; done = 1; next }
   { print }
-  END { if (!done) print "DEMO_PASSWORD_HASH=" ENVIRON["HASH"] }
+  END { if (!done) print "DEMO_PASSWORD_HASH=\047" ENVIRON["HASH"] "\047" }
 ' "$ENV_FILE" >"$tmp"
 chmod 600 "$tmp"
 mv "$tmp" "$ENV_FILE"
