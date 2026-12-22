@@ -76,6 +76,8 @@ main() {
   else
     (cd "$TARGET_DIR/apps/speech" && python3 scripts/download_models.py kokoro --dir "$DEMO_DIR/models")
   fi
+  # The sidecar runs as another user: models downloaded under a strict umask must stay readable.
+  chmod -R a+rX "$DEMO_DIR/models"
 
   step "Building images"
   # Package downloads inside rootless podman builds sometimes fail on transient DNS errors:
