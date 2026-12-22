@@ -23,6 +23,7 @@
     "db:migrate": "dotenv -e .env -e .env.example -- prisma migrate deploy --schema apps/api/prisma/schema.prisma",
     "db:migrate:dev": "dotenv -e .env -e .env.example -- prisma migrate dev --schema apps/api/prisma/schema.prisma",
     "db:seed": "dotenv -e .env -e .env.example -- pnpm --filter @talkytown/api exec tsx prisma/seed.ts",
+    "demo:reset": "dotenv -e .env -e .env.example -- pnpm --filter @talkytown/api demo:reset",
     "db:verify": "dotenv -e .env -e .env.example -- pnpm --filter @talkytown/api exec tsx prisma/verify-seed.ts",
     "gamification:catalog": "dotenv -e .env -e .env.example -- pnpm --filter @talkytown/api exec tsx prisma/sync-badge-catalog.ts",
     "gamification:reconcile": "dotenv -e .env -e .env.example -- pnpm --filter @talkytown/api exec tsx prisma/reconcile-gamification.ts",
