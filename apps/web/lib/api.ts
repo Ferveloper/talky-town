@@ -46,6 +46,9 @@ export function errorText(error: unknown): string {
     RESOURCE_CONFLICT: "Ese alias ya existe. Elige otro alias inventado.",
     VALIDATION_ERROR: "Revisa los campos indicados y usa un mensaje de 1 a 500 caracteres.",
     DEMO_SEED_REQUIRED: "Prepara los datos de demostración siguiendo la guía local.",
+    INVALID_CREDENTIALS:
+      "El correo o la contraseña no coinciden. Revisa los datos que te compartieron.",
+    RATE_LIMITED: "Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.",
     DEMO_AUTH_DISABLED: "La demostración está desactivada en este entorno.",
     SESSION_NOT_ACTIVE: "Esta conversación ya terminó. Consulta su resumen.",
     AVATAR_UNAVAILABLE: "Este acompañante no está disponible. Crea un perfil con otro acompañante.",

@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type FormEvent } from "react";
 import Link from "next/link";
 import { BookOpen, ShieldCheck, Sparkles, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { AdultIdentity } from "@talkytown/shared";
+import type { AdultIdentity, DemoAuthMode } from "@talkytown/shared";
 import { api, errorText } from "@/lib/api";
 import { clearBrowserSession } from "@/lib/pending";
 import { AvatarDisplay, FallbackStateCard, TalkyCard } from "@/components/ui/talky";
@@ -86,26 +86,32 @@ export function LandingScreen() {
     </>
   );
 }
-export function LoginScreen() {
+export function LoginScreen({ mode = "open" }: { mode?: DemoAuthMode }) {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const guard = useRef(false);
   useEffect(() => {
     clearBrowserSession();
   }, []);
-  async function login() {
+  async function login(event?: FormEvent) {
+    event?.preventDefault();
     if (guard.current) return;
     guard.current = true;
     setBusy(true);
     setError("");
     clearBrowserSession();
     try {
-      await api<{ user: AdultIdentity }>("/auth/demo", "POST");
+      if (mode === "password")
+        await api<{ user: AdultIdentity }>("/auth/demo", "POST", { email: email.trim(), password });
+      else await api<{ user: AdultIdentity }>("/auth/demo", "POST");
       router.replace("/profiles");
       router.refresh();
     } catch (e) {
       setError(errorText(e));
+      setPassword("");
       guard.current = false;
       setBusy(false);
     }
@@ -129,9 +135,42 @@ export function LoginScreen() {
           Entrar conserva el proveedor seleccionado. Un adulto puede cambiarlo explícitamente para
           las conversaciones nuevas.
         </p>
-        <button className="talky-button" onClick={login} disabled={busy}>
-          {busy ? "Entrando…" : "Entrar en la demo"}
-        </button>
+        {mode === "password" ? (
+          <form className="form-stack" onSubmit={login}>
+            <p>
+              Esta demostración es privada. Escribe el correo y la contraseña que te compartieron.
+            </p>
+            <label>
+              Correo
+              <input
+                type="email"
+                name="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            <label>
+              Contraseña
+              <input
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </label>
+            <button className="talky-button" type="submit" disabled={busy}>
+              {busy ? "Entrando…" : "Entrar en la demo"}
+            </button>
+          </form>
+        ) : (
+          <button className="talky-button" onClick={() => void login()} disabled={busy}>
+            {busy ? "Entrando…" : "Entrar en la demo"}
+          </button>
+        )}
       </TalkyCard>
       {error && <FallbackStateCard text={error} />}
       <Link href="/safety" className="back-link">

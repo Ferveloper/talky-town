@@ -73,6 +73,48 @@ describe("actual BFF Route Handlers", () => {
     expect(response.headers.get("set-cookie")).toContain("Secure");
     expect(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).not.toHaveProperty("Authorization");
   });
+  it("forwards the reverse proxy's client address so the API can rate-limit per visitor", async () => {
+    const forwarded = (value?: string) =>
+      new NextRequest("http://localhost:3000/api/auth/demo", {
+        method: "POST",
+        headers: {
+          Origin: "http://localhost:3000",
+          "X-TalkyTown-Request": "1",
+          "Content-Type": "application/json",
+          ...(value === undefined ? {} : { "X-Forwarded-For": value }),
+        },
+      });
+    const sent = () =>
+      (vi.mocked(fetch).mock.calls.at(-1)?.[1]?.headers ?? {}) as Record<string, string>;
+    await login(forwarded("203.0.113.7, 10.0.0.3"), none);
+    expect(sent()["X-Forwarded-For"]).toBe("203.0.113.7, 10.0.0.3");
+    await login(forwarded("2001:db8::1"), none);
+    expect(sent()["X-Forwarded-For"]).toBe("2001:db8::1");
+    // Nothing set by a proxy, or something that is not an address list: nothing is forwarded.
+    for (const value of [
+      undefined,
+      "",
+      "evil, injected: 1",
+      "<script>",
+      "1.2.3.4,".padEnd(300, "1"),
+    ]) {
+      await login(forwarded(value), none);
+      expect(sent()).not.toHaveProperty("X-Forwarded-For");
+    }
+  });
+  it("passes the credentials body and a 429 through with its controlled code", async () => {
+    vi.mocked(fetch).mockResolvedValue(Response.json({ code: "RATE_LIMITED" }, { status: 429 }));
+    const response = await login(
+      request("/api/auth/demo", { body: JSON.stringify({ email: "a@b.c", password: "pw" }) }),
+      none,
+    );
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ code: "RATE_LIMITED" });
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(vi.mocked(fetch).mock.calls[0]?.[1]?.body).toBe(
+      JSON.stringify({ email: "a@b.c", password: "pw" }),
+    );
+  });
   it.each([
     ["https://evil.test", "1", "application/json", 403],
     ["http://localhost:3000", "", "application/json", 403],

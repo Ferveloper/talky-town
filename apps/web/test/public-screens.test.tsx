@@ -119,3 +119,77 @@ describe("LoginScreen", () => {
     expect(screen.getByRole("alert")).not.toHaveTextContent("SOMETHING_ELSE");
   });
 });
+
+describe("LoginScreen in password mode", () => {
+  const fill = (email: string, password: string) => {
+    fireEvent.change(screen.getByLabelText("Correo"), { target: { value: email } });
+    fireEvent.change(screen.getByLabelText("Contraseña"), { target: { value: password } });
+  };
+
+  it("asks for the shared credentials instead of offering the one-click entry", () => {
+    render(<LoginScreen mode="password" />);
+    expect(screen.getByLabelText("Correo")).toHaveAttribute("type", "email");
+    expect(screen.getByLabelText("Contraseña")).toHaveAttribute("type", "password");
+    expect(screen.getByLabelText("Contraseña")).toHaveAttribute("autocomplete", "current-password");
+    expect(screen.getByText(/Esta demostración es privada/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Entrar en la demo" })).toHaveAttribute(
+      "type",
+      "submit",
+    );
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("keeps the open mode button when no mode is given", () => {
+    render(<LoginScreen />);
+    expect(screen.queryByLabelText("Contraseña")).toBeNull();
+  });
+
+  it("sends the credentials once and navigates to profiles", async () => {
+    let resolve!: (value: unknown) => void;
+    vi.mocked(api).mockReturnValue(new Promise((r) => (resolve = r)) as never);
+    render(<LoginScreen mode="password" />);
+    fill(" evaluator@talkytown.local ", "Sunny-Meadow-42");
+    const form = screen.getByRole("button", { name: "Entrar en la demo" });
+    fireEvent.click(form);
+    expect(await screen.findByRole("button", { name: "Entrando…" })).toBeDisabled();
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(api).toHaveBeenCalledWith("/auth/demo", "POST", {
+      email: "evaluator@talkytown.local",
+      password: "Sunny-Meadow-42",
+    });
+    resolve({ user: { id: "adult" } });
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/profiles"));
+  });
+
+  it("shows a generic message for wrong credentials and clears only the password", async () => {
+    vi.mocked(api).mockRejectedValueOnce(new ApiError(401, { code: "INVALID_CREDENTIALS" }));
+    render(<LoginScreen mode="password" />);
+    fill("evaluator@talkytown.local", "nope");
+    fireEvent.click(screen.getByRole("button", { name: "Entrar en la demo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "El correo o la contraseña no coinciden. Revisa los datos que te compartieron.",
+    );
+    expect(screen.getByLabelText("Contraseña")).toHaveValue("");
+    expect(screen.getByLabelText("Correo")).toHaveValue("evaluator@talkytown.local");
+    expect(screen.getByRole("button", { name: "Entrar en la demo" })).toBeEnabled();
+    expect(navigation.replace).not.toHaveBeenCalled();
+  });
+
+  it("shows a friendly retry message when the API rate-limits the login", async () => {
+    vi.mocked(api).mockRejectedValueOnce(new ApiError(429, { code: "RATE_LIMITED" }));
+    render(<LoginScreen mode="password" />);
+    fill("evaluator@talkytown.local", "pw");
+    fireEvent.click(screen.getByRole("button", { name: "Entrar en la demo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.",
+    );
+    expect(screen.getByRole("button", { name: "Entrar en la demo" })).toBeEnabled();
+  });
+
+  it("also explains the rate limit in open mode", async () => {
+    vi.mocked(api).mockRejectedValueOnce(new ApiError(429, { code: "RATE_LIMITED" }));
+    render(<LoginScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Entrar en la demo" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Espera un minuto");
+  });
+});

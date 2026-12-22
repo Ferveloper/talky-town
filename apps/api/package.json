@@ -14,6 +14,7 @@
     "db:migrate": "dotenv -e ../../.env -e ../../.env.example -- prisma migrate deploy --schema prisma/schema.prisma",
     "db:migrate:dev": "dotenv -e ../../.env -e ../../.env.example -- prisma migrate dev --schema prisma/schema.prisma",
     "db:seed": "dotenv -e ../../.env -e ../../.env.example -- tsx prisma/seed.ts",
+    "demo:reset": "tsx prisma/reset-demo.ts",
     "db:studio": "dotenv -e ../../.env -e ../../.env.example -- prisma studio --schema prisma/schema.prisma"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "@nestjs/jwt": "^12.0.5",
     "@nestjs/platform-express": "^10.4.22",
     "@nestjs/swagger": "^8.1.1",
+    "@nestjs/throttler": "^6.8.0",
     "@prisma/client": "^6.19.3",
     "@talkytown/ai-core": "workspace:*",
     "@talkytown/shared": "workspace:*",

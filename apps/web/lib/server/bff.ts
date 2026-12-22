@@ -26,6 +26,14 @@ const maxAudio = 20 * 1024 * 1024;
 export function backendUrl(path: string) {
   return new URL(path, process.env.TALKYTOWN_API_URL || "http://localhost:3001").toString();
 }
+/**
+ * The browser's address as the reverse proxy reports it. Forwarded verbatim so the API (which only
+ * trusts private-network proxies) can pick the client; absent when no proxy set it.
+ */
+export function forwardedFor(request: Pick<NextRequest, "headers">) {
+  const value = request.headers.get("x-forwarded-for")?.trim();
+  return value && value.length <= 256 && /^[0-9a-fA-F:.,\s]+$/.test(value) ? value : undefined;
+}
 function origin() {
   return new URL(process.env.WEB_APP_ORIGIN || "http://localhost:3000").origin;
 }
@@ -123,6 +131,7 @@ export function handler(options: Options) {
         signal,
         headers: {
           "Content-Type": "application/json",
+          ...(forwardedFor(request) ? { "X-Forwarded-For": forwardedFor(request) } : {}),
           ...(token && !options.public ? { Authorization: `Bearer ${token}` } : {}),
         },
       });

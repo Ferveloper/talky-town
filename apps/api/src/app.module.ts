@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
+import { ThrottlerModule } from "@nestjs/throttler";
 
 import { HealthModule } from "./health/health.module";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -13,6 +15,8 @@ import { AiProvidersModule } from "./ai-providers/ai-providers.module";
 import { ProgressModule } from "./progress/progress.module";
 import { SpeechModule } from "./speech/speech.module";
 import { validateApiConfig } from "./config/api-config";
+import { RATE_LIMIT_WINDOW_MS, rateLimit } from "./config/rate-limits";
+import { ApiThrottlerGuard } from "./common/api-throttler.guard";
 
 @Module({
   imports: [
@@ -21,6 +25,10 @@ import { validateApiConfig } from "./config/api-config";
       envFilePath: [".env.local", ".env", "../../.env", "../../.env.example"],
       validate: validateApiConfig,
     }),
+    // Per-client limits (in-memory: a single API instance). Routes override `default` with @Throttle.
+    ThrottlerModule.forRoot([
+      { name: "default", ttl: RATE_LIMIT_WINDOW_MS, limit: () => rateLimit("global") },
+    ]),
     PrismaModule,
     HealthModule,
     CommonModule,
@@ -33,5 +41,6 @@ import { validateApiConfig } from "./config/api-config";
     ProgressModule,
     SpeechModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: ApiThrottlerGuard }],
 })
 export class AppModule {}

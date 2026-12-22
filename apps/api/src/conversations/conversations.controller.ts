@@ -10,10 +10,12 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { Throttle } from "@nestjs/throttler";
 import type { AdultIdentity } from "@talkytown/shared";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { fail } from "../common/api-error";
+import { RATE_LIMIT_WINDOW_MS, rateLimit } from "../config/rate-limits";
 import { ConversationsService } from "./conversations.service";
 import { SessionSummaryService } from "./session-summary.service";
 import { StartSessionDto } from "./dto/start-session.dto";
@@ -50,7 +52,10 @@ export class ConversationsController {
   ) {
     return this.conversations.turns(user.id, id, query);
   }
-  @Post(":id/messages") @HttpCode(200) message(
+  @Post(":id/messages")
+  @HttpCode(200)
+  @Throttle({ default: { limit: () => rateLimit("turns"), ttl: RATE_LIMIT_WINDOW_MS } })
+  message(
     @CurrentUser() user: AdultIdentity,
     @Param("id") id: string,
     @Body() input: SendMessageDto,

@@ -20,6 +20,14 @@ const env = {
   WEB_APP_ORIGIN: "http://localhost:3100",
   TALKYTOWN_API_URL: "http://localhost:3101",
   DEMO_AUTH_ENABLED: "true",
+  // The browser suite drives the passwordless demo flow against a production-mode build.
+  DEMO_AUTH_MODE: "open",
+  DEMO_AUTH_ALLOW_OPEN_IN_PRODUCTION: "true",
+  DEMO_PASSWORD_HASH: "",
+  // All browsers share one client address; the suite logs in and chats far more than a visitor.
+  RATE_LIMIT_GLOBAL_PER_MINUTE: "100000",
+  RATE_LIMIT_LOGIN_PER_MINUTE: "100000",
+  RATE_LIMIT_TURNS_PER_MINUTE: "100000",
   DEMO_USER_EMAIL: `e2e-${randomUUID()}@talkytown.local`,
   DEMO_USER_ALIAS: "TFM Browser Tutor",
   JWT_SECRET: "isolated-browser-only-secret-at-least-32-characters",
