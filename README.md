@@ -149,7 +149,7 @@ Expected apps:
 - Web: `http://localhost:3000`
 - API: `http://localhost:3001`
 - API docs: `http://localhost:3001/docs`
-- Health: `http://localhost:3001/health`
+- Health: `http://localhost:3001/health` (liveness) and `http://localhost:3001/health/ready` (checks the database)
 
 The database scripts load defaults from `.env.example` and override them with `.env`
 when present, so the first local run works with the included Docker Compose
@@ -175,6 +175,7 @@ Existing `.env` files from Phase 2 must update their database URL from port 5432
 | `pnpm db:migrate`     | Run Prisma migrations in the API app                                       |
 | `pnpm db:migrate:dev` | Create/apply a development Prisma migration                                |
 | `pnpm db:seed`        | Seed demo data                                                             |
+| `pnpm demo:reset`     | Wipe the demo adult's data and re-seed (needs `DEMO_RESET_CONFIRM=yes`)    |
 | `pnpm db:verify`      | Check demo relationships, counters and XP                                  |
 | `pnpm db:validate`    | Validate the Prisma schema                                                 |
 | `pnpm db:studio`      | Open Prisma Studio                                                         |

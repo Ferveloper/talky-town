@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — Phase 8, including the approved authentication, empty-body and privacy refinements. Amended by [ADR 0020](0020-quality-gates.md) (Next.js 15 and React 19, Phase 12) and [ADR 0021](0021-nextjs-16-upgrade.md) (Next.js 16): the app now runs Next.js 16 and React 19; the rest of this decision is unchanged.
+Accepted — Phase 8, including the approved authentication, empty-body and privacy refinements. Amended by [ADR 0020](0020-quality-gates.md) (Next.js 15 and React 19, Phase 12) and [ADR 0021](0021-nextjs-16-upgrade.md) (Next.js 16): the app now runs Next.js 16 and React 19; the rest of this decision is unchanged. Amended by [ADR 0022](0022-demo-credentials-rate-limiting-and-production-defaults.md) (Phase 13): the demo login can require credentials, is rate limited and refuses an open production start.
 
 ## Decision
 

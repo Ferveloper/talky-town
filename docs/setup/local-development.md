@@ -135,7 +135,7 @@ developer database. Fixtures are qualified by the run's unique adult email.
 - Web: http://localhost:3000
 - API: http://localhost:3001
 - API docs: http://localhost:3001/docs
-- Health: http://localhost:3001/health
+- Health: http://localhost:3001/health (liveness) and http://localhost:3001/health/ready (database)
 
 ## Optional server avatar voices
 
@@ -146,3 +146,22 @@ See [Phase 9 enhanced voices](phase9-enhanced-voices.md): set `SPEECH_SERVICE_UR
 No speech packages, models or keys are required. Use localhost or HTTPS and an available supported desktop Chrome. Local-only recognition requires a real on-device API and an already-installed English/Spanish pack; unsupported/policy-blocked/missing-pack states keep typing available. To demonstrate recognition when local is unavailable, use **Adultos**, read the vendor-processing notice and explicitly select browser-service mode. Return using in-app links; reload resets this choice. Browser microphone permissions and vendor/network availability still determine whether recognition works. No automatic pack installation or remote fallback.
 
 Install local OS English/Spanish voices only through normal adult-managed OS setup if desired; the app never downloads voices. Missing local voices keep replies readable. Follow [Phase 9 walkthrough](phase9-voice-walkthrough.md); record real microphone/audio results separately from mocked CI. All automated acceptance uses isolated databases and Mock/fake HTTP AI, never real speech APIs or ML models.
+
+## Demo login, rate limits and reset
+
+`DEMO_AUTH_MODE=open` (the default) keeps the passwordless "Entrar en la demo" button. For a shared
+deployment use `DEMO_AUTH_MODE=password` and set `DEMO_PASSWORD_HASH` (format
+`scrypt$N$r$p$saltBase64$hashBase64`); the login screen then asks for `DEMO_USER_EMAIL` and the
+password. With `NODE_ENV=production` an open demo refuses to start unless
+`DEMO_AUTH_MODE=open` and the unsafe `DEMO_AUTH_ALLOW_OPEN_IN_PRODUCTION=true` are both set.
+See [ADR 0022](../architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md).
+
+Requests are limited per client (240/min overall, 5/min for the demo login, 30/min for
+conversation turns); `RATE_LIMIT_*_PER_MINUTE` changes them. Swagger (`/docs`) is off in
+production unless `API_DOCS_ENABLED=true`.
+
+To clean a shared demo between evaluations:
+
+```bash
+DEMO_RESET_CONFIRM=yes pnpm demo:reset
+```
