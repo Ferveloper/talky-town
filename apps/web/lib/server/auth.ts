@@ -2,13 +2,13 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { AdultIdentity, DemoAuthMode } from "@talkytown/shared";
-import { backendUrl, SESSION_COOKIE } from "./bff";
+import { backendUrl, forwardedHeaders, SESSION_COOKIE } from "./bff";
 export async function requireAdult(): Promise<AdultIdentity> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) redirect("/login");
   try {
     const response = await fetch(backendUrl("/auth/me"), {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, ...(await forwardedHeaders()) },
       cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });
@@ -30,6 +30,7 @@ export async function requireAdult(): Promise<AdultIdentity> {
 export async function demoAuthMode(): Promise<DemoAuthMode> {
   try {
     const response = await fetch(backendUrl("/auth/demo/mode"), {
+      headers: await forwardedHeaders(),
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });

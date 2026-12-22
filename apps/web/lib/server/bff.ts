@@ -1,5 +1,6 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { isIP } from "node:net";
+import { cookies, headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
 export const SESSION_COOKIE = "talkytown_session";
@@ -26,13 +27,22 @@ const maxAudio = 20 * 1024 * 1024;
 export function backendUrl(path: string) {
   return new URL(path, process.env.TALKYTOWN_API_URL || "http://localhost:3001").toString();
 }
+/** Bucket for callers whose address is unknown; the API never sees the web container's own IP for them. */
+export const UNKNOWN_CLIENT = "0.0.0.0";
 /**
- * The browser's address as the reverse proxy reports it. Forwarded verbatim so the API (which only
- * trusts private-network proxies) can pick the client; absent when no proxy set it.
+ * The visitor's address as the trusted reverse proxy reports it: only the last X-Forwarded-For
+ * entry, the one that proxy appended itself, and only when it is an IP address. Earlier entries are
+ * whatever the visitor sent, so they are never forwarded; a header that cannot be parsed must not
+ * push the request into the web container's own rate-limit bucket (shared with every server-side
+ * call), so it lands in a separate bucket for unknown clients.
  */
-export function forwardedFor(request: Pick<NextRequest, "headers">) {
-  const value = request.headers.get("x-forwarded-for")?.trim();
-  return value && value.length <= 256 && /^[0-9a-fA-F:.,\s]+$/.test(value) ? value : undefined;
+export function clientAddress(headers: Pick<Headers, "get">) {
+  const last = headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  return last && isIP(last) ? last : UNKNOWN_CLIENT;
+}
+/** Headers the server-side helpers (layout identity, login mode) send so the API counts the visitor, not the web container. */
+export async function forwardedHeaders(): Promise<Record<string, string>> {
+  return { "X-Forwarded-For": clientAddress(await headers()) };
 }
 function origin() {
   return new URL(process.env.WEB_APP_ORIGIN || "http://localhost:3000").origin;
@@ -131,7 +141,7 @@ export function handler(options: Options) {
         signal,
         headers: {
           "Content-Type": "application/json",
-          ...(forwardedFor(request) ? { "X-Forwarded-For": forwardedFor(request) } : {}),
+          "X-Forwarded-For": clientAddress(request.headers),
           ...(token && !options.public ? { Authorization: `Bearer ${token}` } : {}),
         },
       });

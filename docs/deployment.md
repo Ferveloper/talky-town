@@ -76,7 +76,7 @@ The account is shared: everyone with the password sees the same fictional profil
 
 ## Funnel and client addresses
 
-Funnel terminates TLS and proxies to `127.0.0.1:3100`, setting `X-Forwarded-For` to the real client address. The web container forwards it and the API trusts only private-network hops, so the login limit (5 a minute) is per client and a forged header cannot dodge it. The host itself cannot reach its own Funnel name; to test from the server pin the public address: `DEMO_RESOLVE_IP=<ip from dig +short @1.1.1.1 <host>> pnpm e2e:demo`.
+Funnel terminates TLS and proxies to `127.0.0.1:3100`, setting `X-Forwarded-For` to the real client address. The web container forwards only that last entry, validated as an IP address and also on its own server-side calls, and the API trusts only private-network hops, so the login limit (5 a minute) is per client and a forged header cannot dodge it. The host itself cannot reach its own Funnel name; to test from the server pin the public address: `DEMO_RESOLVE_IP=<ip from dig +short @1.1.1.1 <host>> pnpm e2e:demo`.
 
 ## Logs and health
 

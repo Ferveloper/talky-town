@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/headers", () => ({ cookies: () => ({ get: () => undefined }) }));
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock("next/headers", () => ({
+  cookies: () => ({ get: () => undefined }),
+  headers: () => incoming.headers,
+}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 import { demoAuthMode } from "../lib/server/auth";
 import Page, { dynamic } from "../app/(public)/login/page";

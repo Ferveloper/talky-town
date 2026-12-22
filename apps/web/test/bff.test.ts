@@ -4,7 +4,9 @@ const none = { params: Promise.resolve({}) };
 const state = vi.hoisted(() => ({ token: "test-token" as string | undefined }));
 vi.mock("next/headers", () => ({
   cookies: () => ({ get: () => (state.token ? { value: state.token } : undefined) }),
+  headers: () => new Headers(),
 }));
+import { UNKNOWN_CLIENT } from "../lib/server/bff";
 import { POST as login } from "../app/api/auth/demo/route";
 import { POST as logout } from "../app/api/auth/logout/route";
 import { POST as end } from "../app/api/conversations/sessions/[sessionId]/end/route";
@@ -73,7 +75,7 @@ describe("actual BFF Route Handlers", () => {
     expect(response.headers.get("set-cookie")).toContain("Secure");
     expect(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).not.toHaveProperty("Authorization");
   });
-  it("forwards the reverse proxy's client address so the API can rate-limit per visitor", async () => {
+  it("forwards only the address the trusted proxy appended, so the API can rate-limit per visitor", async () => {
     const forwarded = (value?: string) =>
       new NextRequest("http://localhost:3000/api/auth/demo", {
         method: "POST",
@@ -86,20 +88,29 @@ describe("actual BFF Route Handlers", () => {
       });
     const sent = () =>
       (vi.mocked(fetch).mock.calls.at(-1)?.[1]?.headers ?? {}) as Record<string, string>;
-    await login(forwarded("203.0.113.7, 10.0.0.3"), none);
-    expect(sent()["X-Forwarded-For"]).toBe("203.0.113.7, 10.0.0.3");
-    await login(forwarded("2001:db8::1"), none);
-    expect(sent()["X-Forwarded-For"]).toBe("2001:db8::1");
-    // Nothing set by a proxy, or something that is not an address list: nothing is forwarded.
+    const cases: [string, string][] = [
+      ["203.0.113.7", "203.0.113.7"],
+      ["2001:db8::1", "2001:db8::1"],
+      // Everything before the last entry is what the visitor claimed: garbage, spoofs, other hops.
+      ["x, 203.0.113.7", "203.0.113.7"],
+      ["198.51.100.1, evil: 1, 203.0.113.7", "203.0.113.7"],
+      ["1.1.1.1, 2.2.2.2,  203.0.113.7 ", "203.0.113.7"],
+    ];
+    for (const [header, expected] of cases) {
+      await login(forwarded(header), none);
+      expect(sent()["X-Forwarded-For"], header).toBe(expected);
+    }
+    // No usable address: a separate bucket for unknown clients, never the web container's own.
     for (const value of [
       undefined,
       "",
       "evil, injected: 1",
-      "<script>",
+      "203.0.113.7, <script>",
+      "203.0.113.7,",
       "1.2.3.4,".padEnd(300, "1"),
     ]) {
       await login(forwarded(value), none);
-      expect(sent()).not.toHaveProperty("X-Forwarded-For");
+      expect(sent()["X-Forwarded-For"], String(value)).toBe(UNKNOWN_CLIENT);
     }
   });
   it("passes the credentials body and a 429 through with its controlled code", async () => {

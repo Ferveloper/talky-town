@@ -154,6 +154,26 @@ describe("trust proxy", () => {
   });
 });
 
+describe("client buckets", () => {
+  it("keeps a client that sends garbage X-Forwarded-For entries from exhausting anyone else's bucket", async () => {
+    process.env.RATE_LIMIT_GLOBAL_PER_MINUTE = "3";
+    const { http } = await app();
+    const token = (
+      await http().post("/auth/demo").set("X-Forwarded-For", "203.0.113.1").expect(200)
+    ).body.accessToken as string;
+    const me = (forwarded: string) =>
+      http().get("/auth/me").auth(token, { type: "bearer" }).set("X-Forwarded-For", forwarded);
+    // The attacker pads the header with junk; the proxy's own entry still identifies them.
+    for (let i = 0; i < 3; i++) await me("x, 203.0.113.99").expect(200);
+    await me("x, 203.0.113.99").expect(429);
+    await me("y, 203.0.113.99").expect(429);
+    // Another visitor, and the web container's own address, keep their buckets.
+    await me("203.0.113.50").expect(200);
+    await me("junk, 203.0.113.51").expect(200);
+    await http().get("/auth/me").auth(token, { type: "bearer" }).expect(200);
+  });
+});
+
 describe("GET /health/ready", () => {
   async function health(db: object) {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
