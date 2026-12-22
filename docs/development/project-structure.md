@@ -156,3 +156,13 @@ Level 2 adds `apps/speech`, a Python 3.12 FastAPI sidecar managed by uv (not a p
 - Docs: [testing strategy](testing-strategy.md) and [ADR 0020](../architecture/adr/0020-quality-gates.md).
 - `apps/web` runs Next.js 16 (Turbopack) and React 19 ([ADR 0021](../architecture/adr/0021-nextjs-16-upgrade.md)): pages, route handlers and the BFF `handler` in `lib/server/bff.ts` await `params` and `cookies()`; `lib/use-latest.ts` keeps mount effects on the latest callback. `next-env.d.ts` is generated and not tracked; `pnpm typecheck` creates it with `next typegen`.
 - No Prisma schema or migration change.
+
+## Phase 13 deployment
+
+- `apps/api/Dockerfile` (targets `runtime` and `migrate`), `apps/web/Dockerfile` and the root `.dockerignore`; `apps/api/scripts/migrate-and-seed.sh` is the one-shot migration job. `apps/web/next.config.mjs` adds the security headers and enables `output: "standalone"` only when `NEXT_OUTPUT=standalone`.
+- `deploy/demo/`: the compose stack (`docker-compose.yml`, `.env.example`), `lib.sh`, `init-env.sh`, `set-password.sh`, `hash-password.mjs`, `deploy.sh`, `logs.sh`, `down.sh`, `reset-demo.sh` and its README. `.env` and `models/` are git-ignored.
+- API: `apps/api/src/config/rate-limits.ts`, the demo credential check in `auth`, `/health/ready`, `apps/api/prisma/reset-demo.ts` (`pnpm demo:reset`) and `apps/api/test/deploy-hash-password.spec.ts`.
+- Playwright configs beside `playwright.config.ts`: `playwright.demo.config.ts` (`pnpm e2e:demo`, spec `apps/web/e2e/demo-public.spec.ts`) and `playwright.capture.config.ts` (`pnpm e2e:capture`, `apps/web/e2e/capture/`). Both are ignored by `pnpm e2e`.
+- CI: the non-required job `Docker images` in `.github/workflows/ci.yml` builds the three images for amd64.
+- Docs: [deployment guide](../deployment.md), [ADR 0022](../architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md), [ADR 0024](../architecture/adr/0024-demo-container-deployment.md), `docs/screenshots/` and the [Phase 13 report](phase13-implementation-report.md).
+- No Prisma schema or migration change.

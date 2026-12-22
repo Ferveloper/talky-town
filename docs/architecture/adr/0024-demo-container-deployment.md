@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — Phase 13, WP1 and WP3. Builds on [ADR 0022](0022-demo-credentials-rate-limiting-and-production-defaults.md).
+Accepted — Phase 13, WP1 and WP3. Builds on [ADR 0022](0022-demo-credentials-rate-limiting-and-production-defaults.md), which owns the application behavior (credentials, rate limits, probes, production defaults); this ADR owns only packaging, the stack and its operation. Resolves the demo boundary left open in [ADR 0013](0013-frontend-bff-and-demo-session.md) and places the Kokoro sidecar of [ADR 0016](0016-server-avatar-voices.md) on the VPS.
 
 ## Context
 

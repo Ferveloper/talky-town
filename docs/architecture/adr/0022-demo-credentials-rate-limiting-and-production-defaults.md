@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — Phase 13, WP2. Amends [ADR 0013](0013-frontend-bff-and-demo-session.md): the shared demo adult may now sit behind credentials.
+Accepted — Phase 13, WP2. Amends [ADR 0013](0013-frontend-bff-and-demo-session.md): the shared demo adult may now sit behind credentials. The container deployment that uses these settings is [ADR 0024](0024-demo-container-deployment.md); this ADR covers only application behavior (credentials, limits, probes, defaults).
 
 ## Context
 

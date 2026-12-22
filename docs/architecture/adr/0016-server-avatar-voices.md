@@ -3,7 +3,7 @@
 ## Status
 
 Accepted for Phase 9 Level 2. Default provider decided on 2026-12-05 from the benchmark and
-listening rubric in the Phase 9 report.
+listening rubric in the Phase 9 report. Amended by [ADR 0024](0024-demo-container-deployment.md) (Phase 13): Kokoro now runs on the owner's VPS for the public demo, see _Phase 13 deployment_ below.
 
 ## Context
 
@@ -91,3 +91,14 @@ entirely; Level 1 behavior is unchanged.
   technical debt.
 - Cancelling does not stop synthesis already running in the sidecar: it finishes and is
   discarded. Only queued requests are dropped.
+
+## Phase 13 deployment
+
+The public demo runs the Kokoro sidecar as a container on the owner's Oracle ARM64 VPS, answering the question this ADR left to Phase 13 (whether free hosting fits). It does fit on a small CPU-only host:
+
+- Only Kokoro is enabled (`SPEECH_PROVIDERS=kokoro`), with one synthesis at a time (`SPEECH_MAX_CONCURRENCY=1`) and limits of 1 CPU and 1.5 GB of memory. Pocket TTS (gated weights, PyTorch) and the online Edge voice are not deployed, so the demo sends no text to a third party.
+- The sidecar sits on the internal compose network with the shared `SPEECH_SERVICE_TOKEN`; only the API reaches it. The model files are downloaded and verified by `deploy.sh` and mounted read-only. Nothing is stored.
+- The Phase 13 browser checks (`pnpm e2e:demo`, with credentials) assert a real `200 audio/*` response from this sidecar after a mission turn; the latency figures above remain the reference.
+- The sidecar is optional for the deploy: if it is unhealthy the stack stays up and avatars fall back to browser voices and then text, as designed here.
+
+See [deployment](../../deployment.md).

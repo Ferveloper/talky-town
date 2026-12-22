@@ -50,20 +50,20 @@ The first version should allow an evaluator or user to:
 
 ## 3. Tech stack
 
-| Layer         | Technology                          |
-| ------------- | ----------------------------------- |
-| Monorepo      | pnpm workspaces + Turborepo         |
-| Frontend      | Next.js + TypeScript                |
-| UI            | Tailwind CSS + shadcn/ui            |
-| Animation     | Framer Motion / Lottie              |
-| Backend       | NestJS + TypeScript                 |
-| Database      | PostgreSQL                          |
-| ORM           | Prisma                              |
-| AI            | OpenAI-compatible provider adapters |
-| Testing       | Vitest + Supertest                  |
-| E2E           | Playwright                          |
-| Local infra   | Docker Compose                      |
-| Deploy target | Vercel + Railway/Render/Fly.io      |
+| Layer       | Technology                          |
+| ----------- | ----------------------------------- |
+| Monorepo    | pnpm workspaces + Turborepo         |
+| Frontend    | Next.js + TypeScript                |
+| UI          | Tailwind CSS + shadcn/ui            |
+| Animation   | Framer Motion / Lottie              |
+| Backend     | NestJS + TypeScript                 |
+| Database    | PostgreSQL                          |
+| ORM         | Prisma                              |
+| AI          | OpenAI-compatible provider adapters |
+| Testing     | Vitest + Supertest                  |
+| E2E         | Playwright                          |
+| Local infra | Docker Compose                      |
+| Deploy      | Docker Compose + Tailscale Funnel   |
 
 ---
 
@@ -181,6 +181,8 @@ Existing `.env` files from Phase 2 must update their database URL from port 5432
 | `pnpm db:studio`      | Open Prisma Studio                                                         |
 | `pnpm typecheck`      | Run TypeScript checks                                                      |
 | `pnpm e2e`            | Build and run isolated real browser acceptance (E2E_DATABASE_URL required) |
+| `pnpm e2e:demo`       | Check a deployed demo from outside (`DEMO_BASE_URL`, optional credentials) |
+| `pnpm e2e:capture`    | Capture the README screenshots and the walkthrough video (throwaway stack) |
 
 ---
 
@@ -261,9 +263,9 @@ The final delivery should include:
 
 ## 11. Current phase
 
-Current phase: **Phase 8 - Functional Child Frontend**
+Current phase: **Phase 13 - Deployment** (the public demo is live, see [Phase 13](#phase-13--public-demo)). The list below is the Phase 8 outcome, kept for reference.
 
-Expected outcome:
+Phase 8 outcome:
 
 - Explicit-secret demo authentication and adult ownership.
 - Child profiles with learningLevel proficiency and selected avatar.
@@ -308,7 +310,7 @@ separate numeric gamification levels, current streaks and seven event-based badg
 XP remains ledger-authoritative; badges grant no bonus XP. Speech remains deferred to Phase 9.
 
 The demo adult is shared, with fictional profiles and no visitor privacy isolation.
-Before unrestricted Phase 13 deployment, isolate visitor accounts or restrict demo access.
+Since Phase 13 the public deployment restricts access with credentials instead (see below).
 Login never activates Mock implicitly. Existing conversations keep their provider/model.
 See the [frontend walkthrough](docs/setup/phase8-frontend-walkthrough.md),
 [Phase 8 implementation report and evidence](docs/development/phase8-implementation-report.md),
@@ -367,3 +369,45 @@ No Prisma migration. See the [Phase 11 adult progress contracts](docs/api/phase1
 The project now shows its quality on GitHub. Coverage (`@vitest/coverage-v8`) runs with per-package baseline thresholds through `pnpm test:coverage`; the roadmap checklist is covered by DTO validation, badge threshold, AI response and provider failure tests, web screen tests and a smoke E2E (demo login, existing profile, mission, message, XP). ESLint adds `react-hooks` and `jsx-a11y` rules for the web app. CI runs lint, formatting, types, coverage, `pnpm audit`, PostgreSQL tests, build, the speech sidecar and the browser suite with `coverage-report` and `playwright-report` artifacts; CodeQL and Dependabot are enabled, and `develop` requires a pull request and green checks.
 
 To pass the dependency audit the web app moved to Next.js 15 and React 19 (async `cookies()` and route `params`), and after the phase to Next.js 16 with Turbopack, which fixes a React fault that could leave a click without navigation ([ADR 0021](docs/architecture/adr/0021-nextjs-16-upgrade.md)). There is no product change, Prisma migration or provider change. See the [testing strategy](docs/development/testing-strategy.md), [ADR 0020 (quality gates)](docs/architecture/adr/0020-quality-gates.md) and the [Phase 12 implementation report](docs/development/phase12-implementation-report.md).
+
+## Phase 13 — Public demo
+
+The project is deployed as a public, evaluable demo: **https://vnic-devenger.taild97742.ts.net** (Docker Compose on a VPS behind Tailscale Funnel). It runs the mock AI provider only, so it needs no AI keys, and the Kokoro server voice. The demo adult is shared and holds fictional data only; use aliases, never real names.
+
+### Usuario demo
+
+The demo is private: the login asks for an e-mail and a password. The evaluator receives them from the author through a private channel; they are not stored in this repository. Without them the site only shows the login, the safety guide and the landing page. Login attempts are limited to five per minute per client.
+
+### Ejecución con Docker
+
+The same stack runs on any machine with `docker` (or rootless `podman`) and `docker-compose` 1.29+:
+
+```bash
+cd deploy/demo
+./init-env.sh http://127.0.0.1:3100   # random secrets and .env
+./set-password.sh                     # hidden prompt, stores only a hash
+./deploy.sh <git-ref>                 # build, migrate, start, health checks
+```
+
+Then open `http://127.0.0.1:3100`. Redeploys, password changes, `reset-demo.sh`, Funnel, logs, rollback and troubleshooting are in the [deployment guide](docs/deployment.md) and the [stack README](deploy/demo/README.md). Decisions: [ADR 0022](docs/architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md) and [ADR 0024](docs/architecture/adr/0024-demo-container-deployment.md). A deployed demo is checked from outside with `pnpm e2e:demo`.
+
+### Screenshots
+
+Captured with `pnpm e2e:capture` from a throwaway password-mode stack, desktop 1280×800 and mobile 390×844, with fictional aliases only. The scripted walkthrough video is kept outside git.
+
+| Screen                             | Desktop                                                                  | Mobile                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Login                              | [desktop](docs/screenshots/desktop-01-login.png)                         | [mobile](docs/screenshots/mobile-01-login.png)                         |
+| Child home                         | [desktop](docs/screenshots/desktop-02-child-home.png)                    | [mobile](docs/screenshots/mobile-02-child-home.png)                    |
+| Mission picker                     | [desktop](docs/screenshots/desktop-03-mission-picker.png)                | [mobile](docs/screenshots/mobile-03-mission-picker.png)                |
+| Conversation: correction and voice | [desktop](docs/screenshots/desktop-04-conversation-correction-voice.png) | [mobile](docs/screenshots/mobile-04-conversation-correction-voice.png) |
+| Rewards: XP and badges             | [desktop](docs/screenshots/desktop-05-rewards.png)                       | [mobile](docs/screenshots/mobile-05-rewards.png)                       |
+| Parent dashboard                   | [desktop](docs/screenshots/desktop-06-parent-dashboard.png)              | [mobile](docs/screenshots/mobile-06-parent-dashboard.png)              |
+| Parent: profile progress           | [desktop](docs/screenshots/desktop-07-parent-profile-progress.png)       | [mobile](docs/screenshots/mobile-07-parent-profile-progress.png)       |
+| Parent: AI providers               | [desktop](docs/screenshots/desktop-08-ai-providers.png)                  | [mobile](docs/screenshots/mobile-08-ai-providers.png)                  |
+
+![Conversation with a correction and the server voice controls](docs/screenshots/desktop-04-conversation-correction-voice.png)
+
+![Parent dashboard](docs/screenshots/desktop-06-parent-dashboard.png)
+
+See the [Phase 13 implementation report](docs/development/phase13-implementation-report.md).

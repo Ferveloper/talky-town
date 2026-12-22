@@ -165,3 +165,21 @@ To clean a shared demo between evaluations:
 ```bash
 DEMO_RESET_CONFIRM=yes pnpm demo:reset
 ```
+
+## Run with Docker
+
+The public demo stack (`deploy/demo/`) also runs on a developer machine: PostgreSQL, migrations and seed, API, web and the Kokoro sidecar in containers, with the mock provider and a password-protected login. It needs `docker` (or rootless `podman`) with `docker-compose` 1.29+, `git`, `curl`, `openssl`, Node 20 and `uv` or `python3`.
+
+```bash
+cd deploy/demo
+./init-env.sh http://127.0.0.1:3100   # secrets and .env (mode 600); the origin must match the browser URL
+./set-password.sh                     # hidden prompt, stores only the hash
+./deploy.sh <git-ref>                 # build, start, health checks, smoke test
+```
+
+Open `http://127.0.0.1:3100` and sign in with `DEMO_USER_EMAIL` (default `demo@talkytown.local`) and the password you set. To avoid clashing with `pnpm e2e` (which uses ports 3100 to 3102), set `WEB_PORT` and `COMPOSE_PROJECT_NAME` in `deploy/demo/.env` and make `WEB_APP_ORIGIN` match. Operation, redeploys, rollback and troubleshooting: [deployment guide](../deployment.md).
+
+Two Playwright runs sit beside `pnpm e2e` and are not part of it:
+
+- `pnpm e2e:demo`: checks a deployed demo from outside (`DEMO_BASE_URL`, optional `DEMO_EMAIL` and `DEMO_PASSWORD`), see the [deploy README](../../deploy/demo/README.md#public-verification).
+- `pnpm e2e:capture`: saves the README screenshots to `docs/screenshots/` and records the walkthrough video from a throwaway stack (`CAPTURE_EMAIL`, `CAPTURE_PASSWORD`, optional `CAPTURE_BASE_URL`, `CAPTURE_VIDEO`, and `CAPTURE_EMOJI_DIR` pointing at an unpacked `@fontsource/noto-emoji` package when the host has no emoji font); `apps/web/e2e/capture/optimize.sh` shrinks the PNGs.

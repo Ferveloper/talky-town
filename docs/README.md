@@ -67,3 +67,9 @@ Phase 12: [testing strategy](development/testing-strategy.md),
 [quality gates ADR](architecture/adr/0020-quality-gates.md),
 [Next.js 16 upgrade ADR](architecture/adr/0021-nextjs-16-upgrade.md),
 [implementation report](development/phase12-implementation-report.md).
+
+Phase 13: [deployment guide](deployment.md),
+[demo stack README](../deploy/demo/README.md),
+[demo credentials and limits ADR](architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md),
+[container deployment ADR](architecture/adr/0024-demo-container-deployment.md),
+[implementation report](development/phase13-implementation-report.md).
