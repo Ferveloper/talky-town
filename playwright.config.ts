@@ -1,8 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./apps/web/e2e",
-  // Public checks of a deployed demo: run through playwright.demo.config.ts (pnpm e2e:demo).
-  testIgnore: "**/demo-public.spec.ts",
+  // Public checks of a deployed demo (pnpm e2e:demo) and the evidence capture (pnpm e2e:capture)
+  // have their own configs.
+  testIgnore: ["**/demo-public.spec.ts", "**/capture/**"],
   fullyParallel: false,
   workers: 1,
   timeout: 60000,
