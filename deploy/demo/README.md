@@ -28,3 +28,19 @@ repair the stack; it is idempotent.
 
 Set `COMPOSE_PROJECT_NAME` and `WEB_PORT` in `.env` to run a second, throwaway copy (for example
 `talkytown-test` on port 3110). Never commit `.env` or the downloaded `models/`.
+
+## Public verification
+
+`pnpm e2e:demo` runs `apps/web/e2e/demo-public.spec.ts` against a deployed demo; it starts no local
+stack and is skipped without `DEMO_BASE_URL`. Without credentials it checks the login redirect, the
+friendly wrong-password error, the closed API paths, the security headers and the login rate limit
+(the burst locks the login bucket for about a minute). With `DEMO_EMAIL` and `DEMO_PASSWORD` it also
+runs login → profile → mission → XP → server voice, and leaves one "Prueba E2E" profile that
+`./reset-demo.sh` removes. Run it from the demo host itself with `DEMO_RESOLVE_IP=<public Funnel
+address>`, because the host cannot reach its own Funnel name.
+
+```bash
+read -rsp 'Demo password: ' DEMO_PASSWORD && export DEMO_PASSWORD && echo
+DEMO_BASE_URL=https://vnic-devenger.taild97742.ts.net DEMO_EMAIL=<demo email> pnpm e2e:demo
+unset DEMO_PASSWORD
+```
