@@ -71,4 +71,22 @@ describe("native fetch transport", () => {
       transport.complete({ ...config, responseMaxBytes: 10 }, body, AbortSignal.timeout(1000)),
     ).rejects.toThrow("PROVIDER_INVALID_RESPONSE");
   });
+  it("rejects a declared length over the limit, an empty body and a body that is not JSON", async () => {
+    const answer = (body: string | null, headers: Record<string, string> = {}) =>
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(body, { headers }));
+    const send = () => transport.complete(config, body, AbortSignal.timeout(1000));
+    answer("{}", { "content-length": "70000" });
+    await expect(send()).rejects.toThrow("PROVIDER_INVALID_RESPONSE");
+    answer(null);
+    await expect(send()).rejects.toThrow("PROVIDER_INVALID_RESPONSE");
+    answer("<html>private</html>");
+    await expect(send()).rejects.toThrow(/^PROVIDER_INVALID_RESPONSE$/);
+  });
+  it("reports a refused connection as unavailable, without the address", async () => {
+    await fake.close();
+    await expect(transport.complete(config, body, AbortSignal.timeout(1000))).rejects.toThrow(
+      /^PROVIDER_UNAVAILABLE$/,
+    );
+    fake = await fakeOpenAiServer();
+  });
 });

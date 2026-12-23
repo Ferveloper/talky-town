@@ -1,17 +1,26 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const incoming = vi.hoisted(() => ({ headers: new Headers() }));
+const incoming = vi.hoisted(() => ({
+  headers: new Headers(),
+  token: "adult-token" as string | undefined,
+}));
 vi.mock("next/headers", () => ({
-  cookies: () => ({ get: () => ({ value: "adult-token" }) }),
+  cookies: () => ({ get: () => (incoming.token ? { value: incoming.token } : undefined) }),
   headers: () => incoming.headers,
 }));
-vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+// Like the real one: it interrupts the render by throwing an error with a digest.
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((path: string) => {
+    throw Object.assign(new Error("NEXT_REDIRECT"), { digest: `NEXT_REDIRECT;${path}` });
+  }),
+}));
 import { UNKNOWN_CLIENT } from "../lib/server/bff";
 import { demoAuthMode, requireAdult } from "../lib/server/auth";
 
 afterEach(() => {
   vi.unstubAllGlobals();
   incoming.headers = new Headers();
+  incoming.token = "adult-token";
 });
 function backend() {
   const fetchMock = vi
@@ -54,5 +63,27 @@ describe("server-side calls count the visitor, not the web container", () => {
       cache: "no-store",
       headers: { Authorization: "Bearer adult-token" },
     });
+  });
+});
+
+describe("the identity check of the private layout", () => {
+  const toLogin = { digest: "NEXT_REDIRECT;/login" };
+  it("sends visitors without a session to the login page before asking the API", async () => {
+    backend();
+    incoming.token = undefined;
+    await expect(requireAdult()).rejects.toMatchObject(toLogin);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("sends an expired session to the login page", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+    await expect(requireAdult()).rejects.toMatchObject(toLogin);
+  });
+
+  it("does not log anyone out when the API fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 503 })));
+    await expect(requireAdult()).rejects.toThrow("BACKEND_UNAVAILABLE");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("connect ECONNREFUSED api:3001")));
+    await expect(requireAdult()).rejects.toThrow(/^El servidor no está disponible/);
   });
 });

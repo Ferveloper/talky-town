@@ -79,6 +79,7 @@ The JavaScript jobs run Node.js 24, the same major as the container images; the 
 
 - Coverage uses `@vitest/coverage-v8` in `apps/api`, `apps/web`, `packages/shared` and `packages/ai-core`.
 - Each package has thresholds for lines, branches, functions and statements. The value is the baseline measured in Phase 12, rounded down to a whole number. Current values are in the [Phase 12 report](phase12-implementation-report.md).
+- Vitest 5 measures V8 coverage through the syntax tree of each file, so it counts real statements instead of lines of text. The totals are much smaller than in the Phase 12 report and the percentages cannot be compared with it. The thresholds did not change.
 - Thresholds only go up (ratchet). A change that lowers a threshold needs a written reason in the pull request.
 - Coverage is a floor against regressions, not a goal. A test that executes code without asserting behavior does not count as evidence.
 - `test:db` and the Python sidecar have no coverage measurement. Their value is shown by the roadmap matrix above. This is deliberate and listed as out of scope.

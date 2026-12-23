@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { missionCatalog } from "@talkytown/shared";
 import {
+  createMockAiProvider,
   MockAiProvider,
   mockCorrection,
   validateAiResponse,
@@ -19,6 +20,18 @@ describe("MockAiProvider", () => {
       expect(output.safety.flagged).toBe(false);
     },
   );
+  it("creates a provider that needs no key and gives the same answer every time", async () => {
+    const input = {
+      ageBand: "5-7" as const,
+      learningLevel: "starter" as const,
+      mode: "free-talk" as const,
+      message: "I like dogs",
+    };
+    const first = await createMockAiProvider().generateConversationReply(input);
+    expect(createMockAiProvider().id).toBe("mock");
+    expect(first).toEqual(await createMockAiProvider().generateConversationReply(input));
+    expect(() => validateAiResponse(first, input.message)).not.toThrow();
+  });
   it("returns deterministic gentle correction without rewards", async () => {
     const provider = new MockAiProvider();
     const input = {
