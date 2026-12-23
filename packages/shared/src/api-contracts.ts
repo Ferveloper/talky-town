@@ -9,6 +9,10 @@ import type {
 import type { SessionResponse, SessionStatus } from "./conversation-contracts";
 import type { MissionObjectiveView } from "./missions";
 export type AdultIdentity = { id: string; displayAlias: string; role: "adult" };
+/** `open` keeps the passwordless demo; `password` asks for the shared demo credentials. */
+export type DemoAuthMode = "open" | "password";
+export type DemoAuthModeResponse = { mode: DemoAuthMode };
+export type DemoLoginRequest = { email?: string; password?: string };
 export type DemoLoginResponse = {
   accessToken: string;
   tokenType: "Bearer";

@@ -5,8 +5,9 @@ Current routes cover profiles, missions, conversations, summaries, rewards, adul
 progress and provider settings. The following vision also describes future work:
 speech starts in Phase 9; a town map, lessons, avatar editing, private visitor
 accounts and advanced analytics are not Phase 8 features. The shared demo adult
-uses fictional data and offers no privacy isolation between visitors. Before
-unrestricted Phase 13 deployment, isolate visitor accounts or restrict access.
+uses fictional data and offers no privacy isolation between visitors. Phase 13
+restricts access instead: the public demo requires credentials shared privately
+(see [deployment](deployment.md)).
 See the [functional walkthrough](setup/phase8-frontend-walkthrough.md).
 
 ## 1. Propósito del documento
@@ -874,3 +875,9 @@ Level 2 adds optional server avatar voices (Kokoro and Pocket TTS locally, Micro
 The adult understands what the child practised. The profile panel adds a weekly summary (natural Monday–Sunday week in Europe/Madrid, previous/next week navigation), practised words, «N de M misiones», the latest badges, recent activity and an «Área de mejora» card with aggregated correction patterns from the last 30 days («likes → like ×3» plus explanation). A paginated session list and a session view show the educational summary; the conversation is hidden and loads only when the adult presses «Ver conversación», behind the existing historical safety guard. Two read endpoints (`GET /child-profiles/:id/learning-report` and `GET /child-profiles/:id/sessions`) derive everything from existing data, with no Prisma migration. The Mock now corrects the common mistakes the patterns need and the demo seed gives Sofia corrected turns in the current and previous week.
 
 Deliberately out of scope: a weekly goal or target (the mockup's «Objetivo semanal 3 de 5» was dropped to avoid pressure on children), comparisons between children, charts or trends beyond the weekly dots, exports, notifications, advanced analytics, private visitor accounts and any display of full child sentences in the summary. See [ADR 0019](architecture/adr/0019-adult-learning-report.md) and the [Phase 11 contracts](api/phase11-adult-progress-contracts.md).
+
+## Phase 13 implemented scope
+
+Phase 13 is done: the demo is deployed and publicly reachable at `https://vnic-devenger.taild97742.ts.net` (Tailscale Funnel to a Docker Compose stack on the owner's Oracle ARM64 server). It runs the mock provider only, with the Kokoro server voice, and sits behind a login: the evaluator receives the demo e-mail and password privately. The shared adult account, its fictional profiles and the absence of visitor isolation are unchanged and documented; login attempts are rate limited per client, the API documentation and internal ports are not exposed, and `reset-demo.sh` returns the demo to its seed between evaluations. A public verification run (`pnpm e2e:demo`) checks the boundary and, with credentials, the journey to XP and voice.
+
+Deliberately out of scope: private per-visitor accounts, real AI providers in the public demo, high availability and several API instances, backups of the demo database and a custom domain. See [ADR 0022](architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md), [ADR 0024](architecture/adr/0024-demo-container-deployment.md), the [deployment guide](deployment.md) and the [Phase 13 implementation report](development/phase13-implementation-report.md).

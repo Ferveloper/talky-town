@@ -4,7 +4,9 @@ const none = { params: Promise.resolve({}) };
 const state = vi.hoisted(() => ({ token: "test-token" as string | undefined }));
 vi.mock("next/headers", () => ({
   cookies: () => ({ get: () => (state.token ? { value: state.token } : undefined) }),
+  headers: () => new Headers(),
 }));
+import { UNKNOWN_CLIENT } from "../lib/server/bff";
 import { POST as login } from "../app/api/auth/demo/route";
 import { POST as logout } from "../app/api/auth/logout/route";
 import { POST as end } from "../app/api/conversations/sessions/[sessionId]/end/route";
@@ -72,6 +74,57 @@ describe("actual BFF Route Handlers", () => {
     const response = await login(request("/api/auth/demo", { origin: "https://talky.test" }), none);
     expect(response.headers.get("set-cookie")).toContain("Secure");
     expect(vi.mocked(fetch).mock.calls[0]?.[1]?.headers).not.toHaveProperty("Authorization");
+  });
+  it("forwards only the address the trusted proxy appended, so the API can rate-limit per visitor", async () => {
+    const forwarded = (value?: string) =>
+      new NextRequest("http://localhost:3000/api/auth/demo", {
+        method: "POST",
+        headers: {
+          Origin: "http://localhost:3000",
+          "X-TalkyTown-Request": "1",
+          "Content-Type": "application/json",
+          ...(value === undefined ? {} : { "X-Forwarded-For": value }),
+        },
+      });
+    const sent = () =>
+      (vi.mocked(fetch).mock.calls.at(-1)?.[1]?.headers ?? {}) as Record<string, string>;
+    const cases: [string, string][] = [
+      ["203.0.113.7", "203.0.113.7"],
+      ["2001:db8::1", "2001:db8::1"],
+      // Everything before the last entry is what the visitor claimed: garbage, spoofs, other hops.
+      ["x, 203.0.113.7", "203.0.113.7"],
+      ["198.51.100.1, evil: 1, 203.0.113.7", "203.0.113.7"],
+      ["1.1.1.1, 2.2.2.2,  203.0.113.7 ", "203.0.113.7"],
+    ];
+    for (const [header, expected] of cases) {
+      await login(forwarded(header), none);
+      expect(sent()["X-Forwarded-For"], header).toBe(expected);
+    }
+    // No usable address: a separate bucket for unknown clients, never the web container's own.
+    for (const value of [
+      undefined,
+      "",
+      "evil, injected: 1",
+      "203.0.113.7, <script>",
+      "203.0.113.7,",
+      "1.2.3.4,".padEnd(300, "1"),
+    ]) {
+      await login(forwarded(value), none);
+      expect(sent()["X-Forwarded-For"], String(value)).toBe(UNKNOWN_CLIENT);
+    }
+  });
+  it("passes the credentials body and a 429 through with its controlled code", async () => {
+    vi.mocked(fetch).mockResolvedValue(Response.json({ code: "RATE_LIMITED" }, { status: 429 }));
+    const response = await login(
+      request("/api/auth/demo", { body: JSON.stringify({ email: "a@b.c", password: "pw" }) }),
+      none,
+    );
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ code: "RATE_LIMITED" });
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(vi.mocked(fetch).mock.calls[0]?.[1]?.body).toBe(
+      JSON.stringify({ email: "a@b.c", password: "pw" }),
+    );
   });
   it.each([
     ["https://evil.test", "1", "application/json", 403],

@@ -1,11 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./apps/web/e2e",
+  // Public checks of a deployed demo (pnpm e2e:demo) and the evidence capture (pnpm e2e:capture)
+  // have their own configs.
+  testIgnore: ["**/demo-public.spec.ts", "**/capture/**"],
   fullyParallel: false,
   workers: 1,
   timeout: 60000,
   reporter: [["list"], ["html", { open: "never" }]],
-  use: { baseURL: "http://localhost:3100", trace: "off", screenshot: "only-on-failure" },
+  use: { baseURL: "http://localhost:3200", trace: "off", screenshot: "only-on-failure" },
   projects: [
     {
       name: "desktop",
@@ -25,19 +28,19 @@ export default defineConfig({
   webServer: [
     {
       command: "node scripts/e2e-speech.cjs",
-      url: "http://127.0.0.1:3102/health",
+      url: "http://127.0.0.1:3202/health",
       reuseExistingServer: false,
       timeout: 30000,
     },
     {
       command: "node scripts/e2e-api.cjs",
-      url: "http://localhost:3101/health",
+      url: "http://localhost:3201/health",
       reuseExistingServer: false,
       timeout: 60000,
     },
     {
-      command: "pnpm --filter @talkytown/web exec next start --port 3100",
-      url: "http://localhost:3100",
+      command: "pnpm --filter @talkytown/web exec next start --port 3200",
+      url: "http://localhost:3200",
       reuseExistingServer: false,
       timeout: 60000,
     },

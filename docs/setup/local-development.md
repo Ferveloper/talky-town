@@ -135,7 +135,7 @@ developer database. Fixtures are qualified by the run's unique adult email.
 - Web: http://localhost:3000
 - API: http://localhost:3001
 - API docs: http://localhost:3001/docs
-- Health: http://localhost:3001/health
+- Health: http://localhost:3001/health (liveness) and http://localhost:3001/health/ready (database)
 
 ## Optional server avatar voices
 
@@ -146,3 +146,40 @@ See [Phase 9 enhanced voices](phase9-enhanced-voices.md): set `SPEECH_SERVICE_UR
 No speech packages, models or keys are required. Use localhost or HTTPS and an available supported desktop Chrome. Local-only recognition requires a real on-device API and an already-installed English/Spanish pack; unsupported/policy-blocked/missing-pack states keep typing available. To demonstrate recognition when local is unavailable, use **Adultos**, read the vendor-processing notice and explicitly select browser-service mode. Return using in-app links; reload resets this choice. Browser microphone permissions and vendor/network availability still determine whether recognition works. No automatic pack installation or remote fallback.
 
 Install local OS English/Spanish voices only through normal adult-managed OS setup if desired; the app never downloads voices. Missing local voices keep replies readable. Follow [Phase 9 walkthrough](phase9-voice-walkthrough.md); record real microphone/audio results separately from mocked CI. All automated acceptance uses isolated databases and Mock/fake HTTP AI, never real speech APIs or ML models.
+
+## Demo login, rate limits and reset
+
+`DEMO_AUTH_MODE=open` (the default) keeps the passwordless "Entrar en la demo" button. For a shared
+deployment use `DEMO_AUTH_MODE=password` and set `DEMO_PASSWORD_HASH` (format
+`scrypt$N$r$p$saltBase64$hashBase64`); the login screen then asks for `DEMO_USER_EMAIL` and the
+password. With `NODE_ENV=production` an open demo refuses to start unless
+`DEMO_AUTH_MODE=open` and the unsafe `DEMO_AUTH_ALLOW_OPEN_IN_PRODUCTION=true` are both set.
+See [ADR 0022](../architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md).
+
+Requests are limited per client (240/min overall, 5/min for the demo login, 30/min for
+conversation turns); `RATE_LIMIT_*_PER_MINUTE` changes them. Swagger (`/docs`) is off in
+production unless `API_DOCS_ENABLED=true`.
+
+To clean a shared demo between evaluations:
+
+```bash
+DEMO_RESET_CONFIRM=yes pnpm demo:reset
+```
+
+## Run with Docker
+
+The public demo stack (`deploy/demo/`) also runs on a developer machine: PostgreSQL, migrations and seed, API, web and the Kokoro sidecar in containers, with the mock provider and a password-protected login. It needs `docker` (or rootless `podman`) with `docker-compose` 1.29+, `git`, `curl`, `openssl`, Node 20 and `uv` or `python3`.
+
+```bash
+cd deploy/demo
+./init-env.sh http://127.0.0.1:3100   # secrets and .env (mode 600); the origin must match the browser URL
+./set-password.sh                     # hidden prompt, stores only the hash
+./deploy.sh <git-ref>                 # build, start, health checks, smoke test
+```
+
+Open `http://127.0.0.1:3100` and sign in with `DEMO_USER_EMAIL` (default `demo@talkytown.local`) and the password you set. `pnpm e2e` uses ports 3200 to 3202, so it never clashes with this stack. To run a second copy, set `WEB_PORT` and `COMPOSE_PROJECT_NAME` in `deploy/demo/.env` and make `WEB_APP_ORIGIN` match. Operation, redeploys, rollback and troubleshooting: [deployment guide](../deployment.md).
+
+Two Playwright runs sit beside `pnpm e2e` and are not part of it:
+
+- `pnpm e2e:demo`: checks a deployed demo from outside (`DEMO_BASE_URL`, optional `DEMO_EMAIL` and `DEMO_PASSWORD`), see the [deploy README](../../deploy/demo/README.md#public-verification).
+- `pnpm e2e:capture`: saves the README screenshots to `docs/screenshots/` and records the walkthrough video from a throwaway stack (`CAPTURE_EMAIL`, `CAPTURE_PASSWORD`, optional `CAPTURE_BASE_URL`, `CAPTURE_VIDEO`, and `CAPTURE_EMOJI_DIR` pointing at an unpacked `@fontsource/noto-emoji` package when the host has no emoji font); `apps/web/e2e/capture/optimize.sh` shrinks the PNGs.

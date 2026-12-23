@@ -23,7 +23,7 @@ This document explains how TalkyTown is tested, where each kind of test lives, h
 | Browser acceptance (E2E) | `apps/web/e2e/*.spec.ts`, `playwright.config.ts`, `scripts/run-e2e.mjs` | Playwright (5 projects) + axe                           | The real web, API and PostgreSQL together, accessibility and responsive layouts  |
 | Speech sidecar           | `apps/speech/tests/*.py`                                                | pytest + ruff                                           | Python sidecar service, providers (fakes) and scripts                            |
 
-The Playwright projects are `desktop` (1440x900), `tablet` (768x1024), `tablet-landscape` (1024x768), `mobile` (390x844) and `mobile-small` (360x800). They run serially with one worker against a build of the real apps on ports 3100 and 3101.
+The Playwright projects are `desktop` (1440x900), `tablet` (768x1024), `tablet-landscape` (1024x768), `mobile` (390x844) and `mobile-small` (360x800). They run serially with one worker against a build of the real apps on ports 3200 and 3201 (3202 for the speech stand-in); 3100 is reserved for the Funnel demo.
 
 Most tests sit in the lower layers because they are fast and precise. The browser layer is kept for journeys, layout and accessibility.
 
