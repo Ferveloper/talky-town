@@ -21,6 +21,13 @@ updates:
       npm-minor-patch:
         update-types: ["minor", "patch"]
         exclude-patterns: ["@nestjs/*", "vitest", "@vitest/*", "prisma", "@prisma/*"]
+    ignore:
+      # prisma 8 is published but @prisma/client 8 is not (ADR 0025). Remove
+      # these rules when both exist.
+      - dependency-name: "prisma"
+        versions: [">=8"]
+      - dependency-name: "@prisma/*"
+        versions: [">=8"]
   - package-ecosystem: uv
     directory: /apps/speech
     target-branch: develop

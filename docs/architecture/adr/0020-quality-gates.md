@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for Phase 12. Product decisions of the project owner on 2026-12-11. Extends the CI introduced in Phase 2. Decision 8 is amended by [ADR 0021](0021-nextjs-16-upgrade.md): the web app now runs Next.js 16. Decision 3 gained the `nestjs`, `vitest` and `prisma` Dependabot groups on 2026-12-19.
+Accepted for Phase 12. Product decisions of the project owner on 2026-12-11. Extends the CI introduced in Phase 2. Decision 8 is amended by [ADR 0021](0021-nextjs-16-upgrade.md): the web app now runs Next.js 16. Decision 3 gained the `nestjs`, `vitest` and `prisma` Dependabot groups on 2026-12-19. [ADR 0025](0025-node-24-vitest-5-nestjs-12-prisma-7.md) changes how coverage is measured (Vitest 5, same thresholds) and makes Dependabot ignore Prisma 8.
 
 ## Context
 
