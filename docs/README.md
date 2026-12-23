@@ -72,4 +72,6 @@ Phase 13: [deployment guide](deployment.md),
 [demo stack README](../deploy/demo/README.md),
 [demo credentials and limits ADR](architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md),
 [container deployment ADR](architecture/adr/0024-demo-container-deployment.md),
-[implementation report](development/phase13-implementation-report.md).
+[implementation report](development/phase13-implementation-report.md),
+[real-time voice study](research/realtime-voice.md) and its
+[proposed ADR](architecture/adr/0023-realtime-voice.md) for a post-TFM phase.
