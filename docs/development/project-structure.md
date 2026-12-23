@@ -1,20 +1,66 @@
-# Project Structure
+# Project structure
+
+The first sections describe the repository as it is now. The sections by phase, further down, record which files each phase added. For how the parts work together, see the [architecture](../architecture.md).
 
 ## Root
 
 ```txt
 talkytown/
   apps/
+    web/                 Next.js application and BFF
+    api/                 NestJS API, Prisma schema, migrations and seed
+    speech/              optional Python speech service (uv, outside the pnpm workspace)
   packages/
-  docs/
-  docker-compose.yml
-  package.json
+    shared/              types, contracts, mission catalogue, reviewed safety responses
+    ai-core/             provider interface, Mock, OpenAI-compatible adapter, prompt, schema
+  config/
+    ai-runtime-policy.json   allowed AI destinations, timeouts and response size
+  deploy/demo/           Docker Compose stack and scripts of the public demo
+  docs/                  documentation (index in docs/README.md)
+  scripts/               browser test runner, web start, coverage summary
+  .design/               original Stitch export: screens, HTML and references
+  .github/               CI, CodeQL and Dependabot
+  docker-compose.yml     local PostgreSQL and, optionally, the speech service
+  playwright*.config.ts  browser tests, public demo check and screenshot capture
+  package.json           root scripts
   pnpm-workspace.yaml
   turbo.json
   tsconfig.base.json
   README.md
-  AGENTS.md
+  AGENTS.md              rules for AI development tools
 ```
+
+`.design/` is reference material and is not part of the build. The design rules in use are in the [design system](../design/design-system.md).
+
+## Root scripts
+
+| Script                        | Purpose                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm dev`                    | Start the web app and the API in development mode                               |
+| `pnpm build`                  | Build all apps and packages                                                     |
+| `pnpm lint`                   | Run ESLint                                                                      |
+| `pnpm typecheck`              | Run the TypeScript checks                                                       |
+| `pnpm format`                 | Format the repository                                                           |
+| `pnpm format:check`           | Check the format without writing                                                |
+| `pnpm test`                   | Run the unit, HTTP and component tests                                          |
+| `pnpm test:coverage`          | The same tests with coverage thresholds                                         |
+| `pnpm test:db`                | Check PostgreSQL constraints, transactions and seed reruns                      |
+| `pnpm e2e`                    | Build and run the browser tests (needs `E2E_DATABASE_URL`)                      |
+| `pnpm e2e:demo`               | Check a deployed demo from outside (`DEMO_BASE_URL`, optional credentials)      |
+| `pnpm e2e:capture`            | Capture the README screenshots and the walkthrough video (throwaway stack)      |
+| `pnpm db:migrate`             | Apply the committed Prisma migrations                                           |
+| `pnpm db:migrate:dev`         | Create and apply a development migration                                        |
+| `pnpm db:seed`                | Load the demo data; it can be repeated                                          |
+| `pnpm db:verify`              | Check demo relationships, counters and XP                                       |
+| `pnpm db:validate`            | Validate the Prisma schema                                                      |
+| `pnpm db:studio`              | Open Prisma Studio                                                              |
+| `pnpm demo:reset`             | Delete the demo adult's data and load it again (needs `DEMO_RESET_CONFIRM=yes`) |
+| `pnpm gamification:catalog`   | Install or update the badge definitions                                         |
+| `pnpm gamification:reconcile` | Show gamification inconsistencies; `--apply` repairs them                       |
+| `pnpm speech:models`          | Download the Kokoro voice models                                                |
+| `pnpm speech:dev`             | Start the speech service                                                        |
+| `pnpm speech:test`            | Run its Python tests                                                            |
+| `pnpm clean`                  | Delete the root `node_modules` (no package defines its own `clean` task)        |
 
 ## Apps
 
@@ -68,7 +114,7 @@ Database assets live in `apps/api/prisma/`:
 - `schema.prisma` and ordered `migrations/` define persistence.
 - `seed.ts` runs transactional `seed-demo.ts` with deterministic `demo-history.ts` fixtures.
 - `verify-seed.ts` runs read-only checks from `seed-verification.ts`.
-- `test/domain-database.spec.ts` and `vitest.database.config.ts` provide opt-in PostgreSQL checks.
+- `test/domain-database.spec.ts`, `test/*.database-spec.ts` and `vitest.database.config.ts` provide opt-in PostgreSQL checks (`pnpm test:db`).
 
 Phase 3 added persistence. Phase 4 adds auth, child-profiles, avatars, missions,
 conversations, ai-providers, safety, gamification and progress modules under src.
@@ -82,10 +128,9 @@ centralizes idempotency IDs; MissionEvaluationService isolates mission strategy.
 
 Shared TypeScript contracts:
 
-- DTOs.
-- Enums.
-- Domain types.
-- Validation schemas, if shared.
+- Request and response types of the API.
+- Domain types, as string unions.
+- Mission catalogue and reviewed safety responses.
 - Inclusive mission age ranges, badge/vocabulary summaries and English vocabulary normalization.
 - Initial mission/avatar/profile definitions reused by demo database seeding.
 

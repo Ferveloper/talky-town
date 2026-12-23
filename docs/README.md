@@ -1,77 +1,45 @@
-# TalkyTown Documentation
+# TalkyTown documentation
 
-This directory contains project documentation for product, design, architecture, development and delivery.
+Start with the [project README](../README.md) (in Spanish): what the app does, how to run it and its limits. These pages give the detail. They are in English, except the product scope and the UX flow, which are mostly in Spanish.
 
-Recommended documents:
+## Understand the system
 
-```txt
-docs/
-  product-scope.md
-  ux-flow.md
-  design/
-    design-system.md
-    stitch/
-  development/
-    codex-phase2-prompt.md
-    project-structure.md
-    conventions.md
-  architecture/
-    adr/
-  api/
-  setup/
-```
+| Document                                       | Question it answers                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------ |
+| [Architecture](architecture.md)                | Which parts exist, what happens in one conversation turn, how it deploys |
+| [Domain model](architecture/domain-model.md)   | Which data is stored and which rules protect it                          |
+| [AI providers](ai-providers.md)                | How models are connected, limited and replaced                           |
+| [Prompts](prompts.md)                          | What the model is told and what it must return                           |
+| [Safety policy](safety.md)                     | How children are protected and where the protection ends                 |
+| [Gamification](gamification.md)                | How XP, levels, streaks, badges and missions work                        |
+| [Decision records](architecture/adr/README.md) | Why it was built this way                                                |
 
-The documentation is part of the Master's Final Project delivery and should be kept updated during development.
+## Run and operate it
 
-Phase 4: [backend contracts](api/phase4-backend-contracts.md),
-[Swagger demo](setup/phase4-demo-walkthrough.md),
-[acceptance checklist](development/phase4-functional-backend-checklist.md).
+| Document                                                    | Use it to                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------- |
+| [Local development](setup/local-development.md)             | Install and run the project on your machine             |
+| [Web walkthrough](setup/phase8-frontend-walkthrough.md)     | Follow a guided demonstration and run the browser tests |
+| [API walkthrough](setup/phase4-demo-walkthrough.md)         | Try the API from Swagger                                |
+| [Real providers](setup/phase5-real-provider-walkthrough.md) | Connect Ollama, LM Studio, llama.cpp or a cloud service |
+| [Gamification](setup/phase7-gamification-walkthrough.md)    | Check rewards and use the maintenance commands          |
+| [Browser voice](setup/phase9-voice-walkthrough.md)          | Try the microphone and the browser voices               |
+| [Server voices](setup/phase9-enhanced-voices.md)            | Start the optional speech service                       |
+| [Deployment](deployment.md)                                 | Deploy, update and recover the public demo              |
 
-Phase 5: [provider contracts](api/phase5-provider-contracts.md),
-[real-runtime walkthrough/live gate](setup/phase5-real-provider-walkthrough.md),
-[acceptance checklist](development/phase5-real-providers-checklist.md),
-[runtime ADR](architecture/adr/0009-openai-compatible-runtime.md),
-[pinning ADR](architecture/adr/0010-session-provider-pinning.md).
+## API contracts
 
-Phase 6: [safety policy and alias recovery](safety.md),
-[contextual-safety ADR](architecture/adr/0011-contextual-safety-policy.md),
-[acceptance checklist](development/phase6-child-safety-checklist.md).
+Each document adds to the previous ones: [backend](api/phase4-backend-contracts.md), [providers](api/phase5-provider-contracts.md), [gamification](api/phase7-gamification-contracts.md), [missions](api/phase10-mission-contracts.md) and [adult progress](api/phase11-adult-progress-contracts.md). With the project running locally, Swagger is at `http://localhost:3001/docs`.
 
-Phase 7: [gamification contracts](api/phase7-gamification-contracts.md),
-[Mock walkthrough/administration](setup/phase7-gamification-walkthrough.md),
-[acceptance checklist](development/phase7-gamification-checklist.md),
-[levels/streaks/badges ADR](architecture/adr/0012-gamification-levels-streaks-and-achievements.md),
-[design system and Phase 8 handoff](design/design-system.md).
+## Product and design
 
-[Phase 7 full implementation and acceptance report](development/phase7-implementation-report.md).
+- [Product scope](product-scope.md) and [UX flow](ux-flow.md).
+- [Design system](design/design-system.md) and [origin of the avatar images](design/phase8-avatar-provenance.md).
+- [Screenshots](screenshots/).
 
-Phase 9: [voice walkthrough](setup/phase9-voice-walkthrough.md),
-[essential browser voice ADR](architecture/adr/0015-essential-browser-voice.md),
-[server avatar voices ADR](architecture/adr/0016-server-avatar-voices.md),
-[implementation report](development/phase9-implementation-report.md).
+## Development
 
-Phase 10: [mission contracts](api/phase10-mission-contracts.md),
-[mission catalogue ADR](architecture/adr/0017-guided-mission-catalogue.md),
-[first-name policy ADR](architecture/adr/0018-child-may-say-first-name.md),
-[safety policy](safety.md#phase-10-first-names-in-guided-missions),
-[UX flow](ux-flow.md),
-[implementation report](development/phase10-implementation-report.md).
-
-Phase 11: [adult progress contracts](api/phase11-adult-progress-contracts.md),
-[adult learning report ADR](architecture/adr/0019-adult-learning-report.md),
-[safety policy](safety.md#phase-11-adult-facing-text),
-[UX flow](ux-flow.md),
-[implementation report](development/phase11-implementation-report.md).
-
-Phase 12: [testing strategy](development/testing-strategy.md),
-[quality gates ADR](architecture/adr/0020-quality-gates.md),
-[Next.js 16 upgrade ADR](architecture/adr/0021-nextjs-16-upgrade.md),
-[implementation report](development/phase12-implementation-report.md).
-
-Phase 13: [deployment guide](deployment.md),
-[demo stack README](../deploy/demo/README.md),
-[demo credentials and limits ADR](architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md),
-[container deployment ADR](architecture/adr/0024-demo-container-deployment.md),
-[implementation report](development/phase13-implementation-report.md),
-[real-time voice study](research/realtime-voice.md) and its
-[proposed ADR](architecture/adr/0023-realtime-voice.md) for a post-TFM phase.
+- [Project structure and scripts](development/project-structure.md), [conventions](development/conventions.md) and [testing strategy](development/testing-strategy.md).
+- [Phase history](development/phase-history.md), with the report or checklist of every phase.
+- Working with AI tools: [guidelines](development/ai-development-guidelines.md) and the [prompt used in Phase 2](development/codex-phase2-prompt.md).
+- Research: [real-time voice](research/realtime-voice.md), the basis of the proposed [ADR 0023](architecture/adr/0023-realtime-voice.md).
