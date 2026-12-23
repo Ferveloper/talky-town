@@ -4,7 +4,7 @@
 # Works on linux/amd64 and linux/arm64. Runtime configuration (TALKYTOWN_API_URL, WEB_APP_ORIGIN,
 # BFF_*_TIMEOUT_MS) is read from the environment at start, never baked into the image.
 
-ARG NODE_IMAGE=node:20-bookworm-slim
+ARG NODE_IMAGE=node:24-bookworm-slim
 ARG PNPM_VERSION=9.15.0
 
 FROM ${NODE_IMAGE} AS base

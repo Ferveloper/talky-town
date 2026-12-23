@@ -73,7 +73,7 @@ Workflow `.github/workflows/ci.yml` runs on every pull request and push to `main
 | `Browser acceptance`           | Real apps and PostgreSQL in Chromium: 5 viewports, the smoke journey and axe accessibility checks                                                                      |
 | `CodeQL` (`codeql.yml`)        | Static security analysis of JavaScript/TypeScript and Python, on pull requests, pushes to `develop` and weekly                                                         |
 
-Jobs have `timeout-minutes` and the workflow uses read-only `contents` permission. `Browser acceptance` needs `Validate` to pass first.
+The JavaScript jobs run Node.js 24, the same major as the container images; the repository supports Node.js 22.12 or later. The required check is still called `Browser acceptance (Node 20 / Linux)`, because branch protection matches that name. Jobs have `timeout-minutes` and the workflow uses read-only `contents` permission. `Browser acceptance` needs `Validate` to pass first.
 
 ## Coverage policy
 

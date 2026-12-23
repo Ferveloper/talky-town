@@ -5,7 +5,7 @@
 # Works on linux/amd64 and linux/arm64: Prisma generates its engines for the architecture the
 # image is built on (generator `native` target, OpenSSL 3 from Debian bookworm).
 
-ARG NODE_IMAGE=node:20-bookworm-slim
+ARG NODE_IMAGE=node:24-bookworm-slim
 ARG PNPM_VERSION=9.15.0
 
 FROM ${NODE_IMAGE} AS base

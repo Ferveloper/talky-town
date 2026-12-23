@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js 20.9+
+- Node.js 22.12+ (CI and the container images use Node.js 24)
 - pnpm 9+
 - Docker and Docker Compose
 - Git
