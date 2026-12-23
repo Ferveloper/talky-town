@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/prisma/prisma-client";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -9,7 +9,7 @@ import { assertResetConfirmed, resetDemo } from "../prisma/demo-reset";
 import { seedDemo } from "../prisma/seed-demo";
 import { verifyDemoData } from "../prisma/seed-verification";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 // The fingerprint covers generated ids, which a reset renews; counts and provenance must match.
 const shape = (summary: Awaited<ReturnType<typeof verifyDemoData>>) => ({
   counts: summary.counts,

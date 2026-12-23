@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import type { ApiErrorResponse } from "@talkytown/shared";
+import { isDatabaseUnavailable } from "./database-error";
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost) {
@@ -13,7 +14,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
         typeof response === "object" && response !== null && "code" in response
           ? (response as ApiErrorResponse)
           : { code: status === 401 ? "UNAUTHORIZED" : "REQUEST_REJECTED" };
-    } else if (error instanceof Prisma.PrismaClientInitializationError) {
+    } else if (isDatabaseUnavailable(error)) {
       status = 503;
       body = { code: "DATABASE_UNAVAILABLE" };
     } else if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -24,10 +25,6 @@ export class ApiExceptionFilter implements ExceptionFilter {
       if (error.code === "P2025") {
         status = 404;
         body = { code: "RESOURCE_NOT_FOUND" };
-      }
-      if (["P1001", "P1002", "P2024"].includes(error.code)) {
-        status = 503;
-        body = { code: "DATABASE_UNAVAILABLE" };
       }
       if (error.code === "P2034") {
         status = 409;

@@ -16,10 +16,11 @@ function answer(error: unknown) {
   new ApiExceptionFilter().catch(error, host as unknown as ArgumentsHost);
   return [status.mock.calls[0]?.[0 as never], json.mock.calls[0]?.[0]];
 }
-const known = (code: string) =>
-  new Prisma.PrismaClientKnownRequestError("private table and constraint names", {
+const known = (code: string, message = "private table and constraint names", cause?: object) =>
+  new Prisma.PrismaClientKnownRequestError(message, {
     code,
     clientVersion: "test",
+    ...(cause && { meta: { driverAdapterError: { name: "DriverAdapterError", cause } } }),
   });
 const thrown = (run: () => never) => {
   try {
@@ -34,9 +35,13 @@ describe("API error envelope", () => {
     ["P2002", 409, "RESOURCE_CONFLICT"],
     ["P2025", 404, "RESOURCE_NOT_FOUND"],
     ["P2034", 409, "CONCURRENT_UPDATE"],
+    ["P1000", 503, "DATABASE_UNAVAILABLE"],
     ["P1001", 503, "DATABASE_UNAVAILABLE"],
     ["P1002", 503, "DATABASE_UNAVAILABLE"],
+    ["P1003", 503, "DATABASE_UNAVAILABLE"],
+    ["P1017", 503, "DATABASE_UNAVAILABLE"],
     ["P2024", 503, "DATABASE_UNAVAILABLE"],
+    ["P2037", 503, "DATABASE_UNAVAILABLE"],
     // Anything without a rule stays a generic 500: the message never leaves the server.
     ["P2003", 500, "INTERNAL_ERROR"],
   ])("maps Prisma %s to %i %s without its message", (code, status, expected) => {
@@ -46,6 +51,43 @@ describe("API error envelope", () => {
   it("answers 503 when the client cannot initialize its connection", () => {
     const error = new Prisma.PrismaClientInitializationError("db:5432 user:secret", "test");
     expect(answer(error)).toEqual([503, { code: "DATABASE_UNAVAILABLE" }]);
+  });
+
+  it.each([
+    ["an unreachable server", { kind: "DatabaseNotReachable" }],
+    ["a server that is starting up", { kind: "postgres", originalCode: "57P03" }],
+    ["a session closed by an administrator", { kind: "postgres", originalCode: "57P01" }],
+    ["a broken connection", { kind: "postgres", originalCode: "08006" }],
+  ])("answers 503 when a raw query meets %s", (_name, cause) => {
+    expect(answer(known("P2010", "private host", cause))).toEqual([
+      503,
+      { code: "DATABASE_UNAVAILABLE" },
+    ]);
+  });
+
+  it("keeps a wrong raw query as a generic 500", () => {
+    const cause = { kind: "ColumnNotFound", originalCode: "42703" };
+    expect(answer(known("P2010", "private column", cause))).toEqual([
+      500,
+      { code: "INTERNAL_ERROR" },
+    ]);
+  });
+
+  it("tells a transaction that never started from one that expired", () => {
+    const start = "Transaction API error: Unable to start a transaction in the given time.";
+    expect(answer(known("P2028", start))).toEqual([503, { code: "DATABASE_UNAVAILABLE" }]);
+    expect(answer(known("P2028", "Transaction already closed"))).toEqual([
+      500,
+      { code: "INTERNAL_ERROR" },
+    ]);
+  });
+
+  it.each([
+    "timeout exceeded when trying to connect",
+    "Connection terminated due to connection timeout",
+    "Connection terminated unexpectedly",
+  ])("answers 503 for the plain driver error %s", (message) => {
+    expect(answer(new Error(message))).toEqual([503, { code: "DATABASE_UNAVAILABLE" }]);
   });
 
   it("keeps controlled bodies and hides the framework's own wording", () => {

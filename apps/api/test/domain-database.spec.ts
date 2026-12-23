@@ -1,10 +1,10 @@
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/prisma/prisma-client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { seedDemo } from "../prisma/seed-demo";
 import { verifyDemoData } from "../prisma/seed-verification";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 describe("Phase 3 PostgreSQL domain", () => {
   beforeAll(async () => {

@@ -2,8 +2,8 @@
 # TalkyTown API (NestJS + Prisma). Build from the monorepo root:
 #   docker build -f apps/api/Dockerfile -t talkytown-api .
 # Targets: `runtime` (default, last stage) and `migrate` (Prisma CLI + tsx, used by deploy/demo).
-# Works on linux/amd64 and linux/arm64: Prisma generates its engines for the architecture the
-# image is built on (generator `native` target, OpenSSL 3 from Debian bookworm).
+# Works on linux/amd64 and linux/arm64: the Prisma client has no native engine, and the Prisma
+# CLI installs its migration engine for the architecture the image is built on.
 
 ARG NODE_IMAGE=node:24-bookworm-slim
 ARG PNPM_VERSION=9.15.0
@@ -15,7 +15,8 @@ ENV COREPACK_HOME=/opt/corepack \
     CI=true \
     TURBO_TELEMETRY_DISABLED=1 \
     DO_NOT_TRACK=1
-# Prisma detects the OpenSSL version at runtime: without the package it falls back to 1.1.x.
+# The Prisma migration engine detects the OpenSSL version: without the package it falls back to
+# 1.1.x.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
@@ -30,6 +31,7 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 COPY packages/ai-core/package.json packages/ai-core/
+COPY apps/api/prisma.config.ts apps/api/
 COPY apps/api/prisma/schema.prisma apps/api/prisma/
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
@@ -43,13 +45,13 @@ RUN pnpm exec turbo run build --filter=@talkytown/api...
 FROM build AS deploy-full
 RUN pnpm --filter @talkytown/api deploy /out/api \
     && cd /out/api \
-    && /repo/node_modules/.bin/prisma generate --schema prisma/schema.prisma
+    && /repo/node_modules/.bin/prisma generate
 
 # Production copy: only runtime dependencies plus the generated Prisma client.
 FROM build AS deploy-prod
 RUN pnpm --filter @talkytown/api deploy --prod /out/api \
     && cd /out/api \
-    && /repo/node_modules/.bin/prisma generate --schema prisma/schema.prisma
+    && /repo/node_modules/.bin/prisma generate
 
 # One-shot job (scripts/migrate-and-seed.sh): wait for PostgreSQL, `prisma migrate deploy`,
 # idempotent seed. Not meant to stay running.
