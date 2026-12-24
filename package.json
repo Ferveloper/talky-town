@@ -40,7 +40,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.18.0",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "dotenv-cli": "^7.4.4",
     "eslint": "^9.18.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
@@ -48,7 +48,7 @@
     "globals": "^17.15.0",
     "prettier": "^3.10.3",
     "prisma": "~7.10.1",
-    "turbo": "^2.11.16",
+    "turbo": "^2.11.17",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.76.0"
   },
