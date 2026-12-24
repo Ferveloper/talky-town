@@ -22,13 +22,12 @@ export async function testApp(
   if (options.transport)
     builder.overrideProvider(OpenAiCompatibleTransport).useValue(options.transport);
   if (options.config)
+    // Values given to the constructor win over validated variables and process.env.
     builder.overrideProvider(ConfigService).useValue(
       new ConfigService({
-        _PROCESS_ENV_VALIDATED: {
-          JWT_SECRET: "talkytown-deterministic-test-secret-32-characters",
-          DEMO_AUTH_ENABLED: "true",
-          ...options.config,
-        },
+        JWT_SECRET: "talkytown-deterministic-test-secret-32-characters",
+        DEMO_AUTH_ENABLED: "true",
+        ...options.config,
       }),
     );
   const module = await builder.compile();

@@ -103,4 +103,39 @@ describe("SSRF destination policy", () => {
       ),
     ).rejects.toThrow("PROVIDER_URL_NOT_ALLOWED");
   });
+  it("reports a failed or empty DNS answer as unavailable and an aborted one as a timeout", async () => {
+    const target = ["openai-compatible-cloud", "https://trusted.test/v1"] as const;
+    const lookup = vi.fn().mockRejectedValueOnce(new Error("ENOTFOUND trusted.test"));
+    const service = new ProviderUrlPolicyService(policy, { lookup });
+    await expect(service.authorize(...target, AbortSignal.timeout(1000))).rejects.toThrow(
+      /^PROVIDER_UNAVAILABLE$/,
+    );
+    lookup.mockResolvedValueOnce([]);
+    await expect(service.authorize(...target, AbortSignal.timeout(1000))).rejects.toThrow(
+      "PROVIDER_UNAVAILABLE",
+    );
+    lookup.mockReturnValueOnce(new Promise(() => undefined));
+    await expect(service.authorize(...target, AbortSignal.timeout(10))).rejects.toThrow(
+      "PROVIDER_TIMEOUT",
+    );
+  });
+  it("accepts a literal address in the allowed range without asking DNS", async () => {
+    const lookup = vi.fn();
+    const literal = {
+      ...policy,
+      localHosts: [
+        { host: "127.0.0.1", ports: [80], addresses: ["127.0.0.1/32"] },
+        { host: "::1", ports: [443], addresses: ["::1/128"] },
+      ],
+    };
+    const service = new ProviderUrlPolicyService(literal, { lookup });
+    const signal = AbortSignal.timeout(1000);
+    expect(
+      (await service.authorize("local-openai-compatible", "http://127.0.0.1/v1", signal)).addresses,
+    ).toEqual([{ address: "127.0.0.1", family: 4 }]);
+    expect(
+      (await service.authorize("local-openai-compatible", "https://[::1]/v1", signal)).addresses,
+    ).toEqual([{ address: "::1", family: 6 }]);
+    expect(lookup).not.toHaveBeenCalled();
+  });
 });

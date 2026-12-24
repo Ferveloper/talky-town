@@ -106,4 +106,61 @@ describe("database-authoritative provider API", () => {
     expect(JSON.stringify(result)).not.toContain("private");
     vi.restoreAllMocks();
   });
+  it("fails a session pinned to a provider that is missing or incomplete, never using Mock instead", async () => {
+    const service = fixture.app.get(AiProvidersService);
+    const pinned = (aiProviderType: string | null, aiModel: string | null) =>
+      service.forSession("demo-adult", { aiProviderType, aiModel });
+    await expect(pinned(null, "m")).rejects.toMatchObject({
+      response: { code: "PROVIDER_CONFIGURATION_INVALID" },
+    });
+    await expect(pinned("mock", null)).rejects.toMatchObject({
+      response: { code: "PROVIDER_CONFIGURATION_INVALID" },
+    });
+    await expect(pinned("local-openai-compatible", "m")).rejects.toMatchObject({
+      response: { code: "PROVIDER_NOT_CONFIGURED" },
+    });
+    await expect(pinned("mock", "another-model")).rejects.toMatchObject({
+      response: { code: "PROVIDER_CONFIGURATION_INVALID" },
+    });
+  });
+  it("rejects a connection test whose configuration changed while it ran", async () => {
+    const service = fixture.app.get(AiProvidersService);
+    const rows = fixture.rows("aiProviderConfig");
+    const index = rows.findIndex((row) => row.userId === "demo-adult");
+    const original = rows[index]!;
+    const mock = fixture.app.get(MockAiProvider);
+    const reply = await mock.generateConversationReply({
+      ageBand: "8-10",
+      learningLevel: "starter",
+      mode: "free-talk",
+      message: "dog",
+    });
+    await expect(service.test("demo-adult", "mock")).resolves.toMatchObject({ available: true });
+    vi.spyOn(mock, "generateConversationReply").mockImplementationOnce(async () => {
+      // Another request saves a new row while the provider is answering.
+      rows[index] = { ...original, model: "changed-meanwhile" };
+      return reply;
+    });
+    try {
+      await expect(service.test("demo-adult", "mock")).rejects.toMatchObject({
+        response: { code: "PROVIDER_CONFIGURATION_CHANGED" },
+      });
+    } finally {
+      rows[index] = original;
+      vi.restoreAllMocks();
+    }
+    await expect(service.test("demo-adult", "openai-compatible-cloud")).rejects.toMatchObject({
+      response: { code: "PROVIDER_NOT_CONFIGURED" },
+    });
+  });
+  it("refuses to configure Mock and to configure a destination outside the policy", async () => {
+    const service = fixture.app.get(AiProvidersService);
+    const input = { baseUrl: "https://untrusted.test/v1", model: "m" };
+    await expect(service.configure("demo-adult", "mock", input)).rejects.toMatchObject({
+      response: { code: "PROVIDER_CONFIGURATION_INVALID" },
+    });
+    await expect(
+      service.configure("demo-adult", "openai-compatible-cloud", input),
+    ).rejects.toMatchObject({ response: { code: "PROVIDER_URL_NOT_ALLOWED" } });
+  });
 });

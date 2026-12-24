@@ -19,5 +19,5 @@ socket.on("connect", () => process.exit(0)).on("error", () => process.exit(1));
   sleep 2
 done
 
-node_modules/.bin/prisma migrate deploy --schema prisma/schema.prisma
+node_modules/.bin/prisma migrate deploy
 node_modules/.bin/tsx prisma/seed.ts

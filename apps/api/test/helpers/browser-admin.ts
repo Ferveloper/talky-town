@@ -1,10 +1,10 @@
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../../src/prisma/prisma-client";
 export async function historyFixture(sessionId: string, unsafe = false) {
   const url = new URL(process.env.DATABASE_URL || "");
   const email = process.env.DEMO_USER_EMAIL || "";
   if (!url.pathname.endsWith("_e2e") || !email.startsWith("e2e-"))
     throw new Error("Isolated test-owned history only.");
-  const db = new PrismaClient();
+  const db = createPrismaClient();
   try {
     const session = await db.conversationSession.findFirst({
       where: { id: sessionId, childProfile: { user: { email } } },

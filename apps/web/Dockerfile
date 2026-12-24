@@ -4,7 +4,7 @@
 # Works on linux/amd64 and linux/arm64. Runtime configuration (TALKYTOWN_API_URL, WEB_APP_ORIGIN,
 # BFF_*_TIMEOUT_MS) is read from the environment at start, never baked into the image.
 
-ARG NODE_IMAGE=node:20-bookworm-slim
+ARG NODE_IMAGE=node:24-bookworm-slim
 ARG PNPM_VERSION=9.15.0
 
 FROM ${NODE_IMAGE} AS base
@@ -14,7 +14,7 @@ ENV COREPACK_HOME=/opt/corepack \
     CI=true \
     TURBO_TELEMETRY_DISABLED=1 \
     DO_NOT_TRACK=1
-# The root postinstall runs `prisma generate`, which needs OpenSSL to pick its engine.
+# The root postinstall runs the Prisma CLI, which needs OpenSSL to pick its migration engine.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
@@ -28,6 +28,7 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 COPY packages/ai-core/package.json packages/ai-core/
+COPY apps/api/prisma.config.ts apps/api/
 COPY apps/api/prisma/schema.prisma apps/api/prisma/
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile

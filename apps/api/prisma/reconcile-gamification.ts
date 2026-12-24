@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/prisma/prisma-client";
 import { ApplicationClock } from "../src/common/application-clock";
 import { reconcileGamification } from "../src/gamification/reconcile-gamification";
 const args = process.argv.slice(2);
@@ -14,7 +14,7 @@ for (let index = 0; index < args.length; index++) {
     childProfileId = args[++index];
   else throw new Error("Usage: gamification:reconcile [--apply] [--child-profile-id ID]");
 }
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 reconcileGamification(prisma, { apply, childProfileId, asOf: new ApplicationClock().now() })
   .then((report) => console.log(JSON.stringify(report, null, 2)))
   .catch(() => {

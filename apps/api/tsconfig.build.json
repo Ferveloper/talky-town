@@ -8,5 +8,5 @@
       "@talkytown/ai-core": ["packages/ai-core/dist/index.d.ts"]
     }
   },
-  "exclude": ["node_modules", "dist", "test", "**/*.spec.ts", "prisma"]
+  "exclude": ["node_modules", "dist", "test", "**/*.spec.ts", "prisma", "prisma.config.ts"]
 }

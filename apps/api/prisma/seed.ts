@@ -1,8 +1,8 @@
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/prisma/prisma-client";
 
 import { seedDemo } from "./seed-demo";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 seedDemo(prisma)
   .then(() => console.log("TalkyTown demo seed complete."))

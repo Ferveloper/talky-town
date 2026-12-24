@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js 20.9+
+- Node.js 22.12+ (CI and the container images use Node.js 24)
 - pnpm 9+
 - Docker and Docker Compose
 - Git
@@ -50,7 +50,9 @@ used during first-time PostgreSQL initialization.
 
 `pnpm db:migrate` deploys the committed migration history. After intentionally
 editing the schema, use `pnpm db:migrate:dev --name <short-name>` to create and
-apply a new migration with a shadow database. Never rewrite an applied migration.
+apply a new migration with a shadow database. Then run `pnpm run postinstall`, because
+Prisma 7 no longer regenerates the client after a migration. The CLI reads its paths and
+URL from `apps/api/prisma.config.ts`. Never rewrite an applied migration.
 Review SQL before sharing it; custom CHECK constraints live in migration SQL.
 No reset is needed for the Phase 2 to Phase 3 upgrade.
 

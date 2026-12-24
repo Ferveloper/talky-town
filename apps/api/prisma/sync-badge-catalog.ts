@@ -1,6 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/prisma/prisma-client";
 import { synchronizeBadgeCatalog } from "../src/gamification/badge-catalog";
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 prisma
   .$transaction((db) => synchronizeBadgeCatalog(db))
   .then((changed) => console.log(JSON.stringify({ changed }, null, 2)))

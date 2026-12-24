@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../src/prisma/prisma-client";
 import { assertResetConfirmed, resetDemo } from "./demo-reset";
 
 try {
@@ -8,7 +8,7 @@ try {
   process.exit(1);
 }
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 resetDemo(prisma)
   .then((removed) =>
     console.log(

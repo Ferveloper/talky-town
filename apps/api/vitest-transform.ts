@@ -1,5 +1,5 @@
 import ts from "typescript";
-/** Vitest's default esbuild transform omits the metadata Nest DTOs/injection need. */
+/** Vite's default Oxc transform omits the metadata Nest DTOs/injection need. */
 export function nestMetadataPlugin() {
   return {
     name: "nest-typescript-metadata",

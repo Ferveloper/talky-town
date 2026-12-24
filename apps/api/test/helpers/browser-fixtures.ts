@@ -1,11 +1,11 @@
-import { PrismaClient } from "@prisma/client";
+import { createPrismaClient } from "../../src/prisma/prisma-client";
 import { seedDemo } from "../../prisma/seed-demo";
 import { historyFixture } from "./browser-admin";
 const url = new URL(process.env.DATABASE_URL || "");
 const email = process.env.DEMO_USER_EMAIL || "";
 if (!url.pathname.endsWith("_e2e") || !email.startsWith("e2e-"))
   throw new Error("Browser fixtures require a test database and test-owned adult.");
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 async function main() {
   if (process.argv[2] === "history") {
     await historyFixture(process.argv[3] || "", process.argv[4] === "unsafe");
