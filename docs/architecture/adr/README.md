@@ -23,11 +23,12 @@ Each record explains one decision: its context, what was decided and the consequ
 | [0017](0017-guided-mission-catalogue.md)                               | Guided mission catalogue and rebuildable summary                         | 10       | Accepted                                       |
 | [0018](0018-child-may-say-first-name.md)                               | A child may say their first name                                         | 10       | Accepted; amends 0011                          |
 | [0019](0019-adult-learning-report.md)                                  | Adult learning report                                                    | 11       | Accepted; extends 0004 and 0012                |
-| [0020](0020-quality-gates.md)                                          | Quality gates in CI                                                      | 12       | Accepted; decision 8 amended by 0021           |
+| [0020](0020-quality-gates.md)                                          | Quality gates in CI                                                      | 12       | Accepted; amended by 0021 and 0025             |
 | [0021](0021-nextjs-16-upgrade.md)                                      | Next.js 16 upgrade                                                       | After 12 | Accepted; amends 0013 and 0020                 |
 | [0022](0022-demo-credentials-rate-limiting-and-production-defaults.md) | Demo credentials, rate limits and production defaults                    | 13       | Accepted; amends 0013                          |
 | [0023](0023-realtime-voice.md)                                         | Near real-time voice                                                     | Post-TFM | **Proposed**, not implemented                  |
-| [0024](0024-demo-container-deployment.md)                              | Container deployment of the public demo                                  | 13       | Accepted; builds on 0022                       |
+| [0024](0024-demo-container-deployment.md)                              | Container deployment of the public demo                                  | 13       | Accepted; builds on 0022, amended by 0025      |
+| [0025](0025-node-24-vitest-5-nestjs-12-prisma-7.md)                    | Node.js 24, Vitest 5, NestJS 12 and Prisma 7                             | 14       | Accepted; amends 0020 and 0024                 |
 
 ADR 0001 still says "Proposed" in its file, although the repository has used that structure since Phase 2.
 

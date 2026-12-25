@@ -28,7 +28,7 @@ Earned message XP and a new badge appear separately. Unlocking a badge adds no X
 
 Use the existing [safety policy](../safety.md). Unsafe child input and provider output produce controlled redirection/support, no raw child bubble or learning reward. A historical safe-read error hides the entire loaded history; an administrator must perform the documented recovery. Do not promise automated parent alerts or safety certification.
 
-The microphone is a disabled Phase 9 placeholder. There is no audio permission request, recording, recognition or speech synthesis.
+Phase 9 added the microphone and the spoken replies after this walkthrough was written. Follow the [voice walkthrough](phase9-voice-walkthrough.md) to try them.
 
 ## Provider settings
 
@@ -45,9 +45,9 @@ pnpm exec playwright install chromium
 pnpm e2e
 ```
 
-On Bash, prefix E2E_DATABASE_URL to pnpm e2e. The runner rejects non-loopback hosts or database names without \_e2e, applies migrations, creates a uniquely owned demo adult, builds all packages, starts real production Next/Nest on 3200/3201, and cleans only that adult's fixtures. Ports must be free. E2E_SKIP_BUILD=1 is for a known current build only. Use --project=desktop for a targeted run.
+On Bash, prefix E2E_DATABASE_URL to pnpm e2e. The runner rejects non-loopback hosts or database names without \_e2e, applies migrations, creates a uniquely owned demo adult, builds all packages, starts real production Next/Nest on 3200/3201 and a speech stand-in on 3202, and cleans only that adult's fixtures. Ports must be free. E2E_SKIP_BUILD=1 is for a known current build only. Use --project=desktop for a targeted run.
 
-The scripted provider test binds 127.0.0.1:1234. It fails if the port is occupied and never connects to an existing LLM. Real keys are blank. Browser traces are off; screenshots and HTML reports use fictional test fixtures. GitHub Actions uses Node 20/Linux and its own PostgreSQL service.
+The scripted provider test binds 127.0.0.1:1234. It fails if the port is occupied and never connects to an existing LLM. Real keys are blank. Browser traces are off; screenshots and HTML reports use fictional test fixtures. GitHub Actions uses Node.js 24 on Linux and its own PostgreSQL service.
 
 ## Final reliability acceptance
 
