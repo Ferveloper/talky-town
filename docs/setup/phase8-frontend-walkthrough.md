@@ -40,7 +40,7 @@ Create a separate database once (do not reset talkytown):
 
 ```powershell
 docker exec talkytown-postgres createdb -U talkytown talkytown_e2e
-$env:E2E_DATABASE_URL='postgresql://talkytown:talkytown@localhost:55432/talkytown_e2e?schema=public'
+$env:E2E_DATABASE_URL='postgresql://talkytown:talkytown@localhost:15432/talkytown_e2e?schema=public'
 pnpm exec playwright install chromium
 pnpm e2e
 ```

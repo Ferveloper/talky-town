@@ -34,9 +34,11 @@ Use [Phase 4 Swagger walkthrough](phase4-demo-walkthrough.md) for the functional
 backend, or the [Phase 8 browser walkthrough](phase8-frontend-walkthrough.md) for the
 functional frontend. Successful UI data always comes from NestJS.
 
-Compose binds PostgreSQL to `127.0.0.1:55432`, forwarding to container port 5432.
-This avoids the native Windows PostgreSQL service on 5432. Host ports 5433/5434
-were also occupied on the development machine. To override the default, set
+Compose binds PostgreSQL to `127.0.0.1:15432`, forwarding to container port 5432.
+This avoids the native Windows PostgreSQL service on 5432. Until Phase 14 the port was
+55432, which Windows can reserve for Hyper-V or WSL at any restart: Docker then answers
+`bind: An attempt was made to access a socket in a way forbidden by its access permissions`.
+An older `.env` with 55432 keeps working while that port is free. To use another port, set
 `POSTGRES_PORT` in `.env` and use the same host port in `DATABASE_URL`. Existing
 Phase 2 `.env` files must update the URL when switching to the Compose service.
 Do not change or stop the unrelated Windows PostgreSQL service.
@@ -70,7 +72,19 @@ pnpm db:seed
 pnpm db:verify
 pnpm db:seed
 pnpm db:verify
+```
+
+`pnpm test:db` resets the demo adult, so it deletes the profiles of the database in
+`DATABASE_URL`, which is the development one by default. Give it a database of its own. The
+variables of the shell win over `.env`:
+
+```bash
+docker compose exec -T postgres createdb -U talkytown talkytown_test
+export DATABASE_URL='postgresql://talkytown:talkytown@localhost:15432/talkytown_test?schema=public'
+pnpm db:migrate
+pnpm db:seed
 pnpm test:db
+unset DATABASE_URL
 ```
 
 Verification reports counts and a fingerprint, not child messages. Both hashes

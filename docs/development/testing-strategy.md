@@ -8,7 +8,7 @@ This document explains how TalkyTown is tested, where each kind of test lives, h
 - **No silent fallback.** A failing real provider produces a controlled error, writes nothing and awards no XP. It is never replaced by the Mock (AGENTS.md section 7).
 - **Server authority.** XP, badges and mission progress are asserted through the API and the ledger, never taken from provider output.
 - **Fictional data only.** Fixtures use aliases and fictional names. Browser artifacts contain no real data and traces stay off.
-- **Isolated databases.** Default tests need no PostgreSQL. `test:db` and Playwright use their own databases and never reset the developer database.
+- **Isolated databases.** Default tests need no PostgreSQL. Playwright only accepts a database whose name ends in `_e2e`. `test:db` uses the one in `DATABASE_URL` and resets its demo adult, so point it at a [database of its own](../setup/local-development.md#database-development).
 
 ## Test pyramid
 
@@ -50,15 +50,15 @@ The smoke spec reuses the demo-seeded Sofia profile and changes its XP, sessions
 
 ## Commands
 
-| Command                                            | What it runs                                                                       |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `pnpm test`                                        | All unit, HTTP and component tests through Turborepo. No PostgreSQL needed.        |
-| `pnpm test:coverage`                               | The same tests with `@vitest/coverage-v8` and the per-package thresholds.          |
-| `pnpm test:db`                                     | PostgreSQL integration specs (needs migrations applied on `DATABASE_URL`).         |
-| `pnpm e2e`                                         | Builds the apps and runs Playwright (needs `E2E_DATABASE_URL`, a `_e2e` database). |
-| `pnpm speech:test`                                 | Python pytest suite of the speech sidecar.                                         |
-| `pnpm lint`, `pnpm format:check`, `pnpm typecheck` | Static checks, including `react-hooks` and `jsx-a11y` for `apps/web`.              |
-| `pnpm audit --prod --audit-level=high`             | Known vulnerabilities in production dependencies.                                  |
+| Command                                            | What it runs                                                                                   |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `pnpm test`                                        | All unit, HTTP and component tests through Turborepo. No PostgreSQL needed.                    |
+| `pnpm test:coverage`                               | The same tests with `@vitest/coverage-v8` and the per-package thresholds.                      |
+| `pnpm test:db`                                     | PostgreSQL integration specs, on a migrated and seeded database of their own (`DATABASE_URL`). |
+| `pnpm e2e`                                         | Builds the apps and runs Playwright (needs `E2E_DATABASE_URL`, a `_e2e` database).             |
+| `pnpm speech:test`                                 | Python pytest suite of the speech sidecar.                                                     |
+| `pnpm lint`, `pnpm format:check`, `pnpm typecheck` | Static checks, including `react-hooks` and `jsx-a11y` for `apps/web`.                          |
+| `pnpm audit --prod --audit-level=high`             | Known vulnerabilities in production dependencies.                                              |
 
 Coverage reports are written to `coverage/` in each package: `text-summary` in the terminal, `json-summary`, `lcov` and `html` on disk. Open `coverage/index.html` for the browsable view.
 

@@ -174,7 +174,7 @@ Todo se calcula en el servidor, y repetir una petición no duplica puntos. Las c
 
 ## Instalación
 
-Necesitas **Git**, **Node.js 24**, **pnpm 9** (`npm install -g pnpm@9`) y **Docker** con Docker Compose. Los comandos son para una terminal bash; en Windows usa Git Bash o WSL.
+Necesitas **Git**, **Node.js 24**, **pnpm 9** (`npm install -g pnpm@9`) y **Docker** con Docker Compose. Los comandos son para una terminal bash; en Windows usa Git Bash o WSL y clona en una carpeta de ruta corta, como `C:\dev`, porque las rutas muy largas hacen fallar la instalación.
 
 ```bash
 git clone https://github.com/Ferveloper/talky-town.git
@@ -198,7 +198,7 @@ Para probar la aplicación basta con `JWT_SECRET`, que acabas de generar. El res
 | Variable                                     | Para qué sirve                                                      | Valor inicial           |
 | -------------------------------------------- | ------------------------------------------------------------------- | ----------------------- |
 | `JWT_SECRET`                                 | Firma las sesiones. **Obligatoria**, de 32 caracteres o más.        | Vacía                   |
-| `DATABASE_URL`, `POSTGRES_PORT`              | Conexión con PostgreSQL. Si cambias el puerto, cámbialo en las dos. | Puerto 55432            |
+| `DATABASE_URL`, `POSTGRES_PORT`              | Conexión con PostgreSQL. Si cambias el puerto, cámbialo en las dos. | Puerto 15432            |
 | `WEB_APP_ORIGIN`                             | Dirección exacta de la web en el navegador                          | `http://localhost:3000` |
 | `DEMO_AUTH_MODE`                             | `open` entra sin contraseña; `password` la exige                    | `open`                  |
 | `AI_CLOUD_API_KEY`, `AI_LOCAL_API_KEY`       | Claves de los proveedores reales                                    | Opcionales              |
@@ -213,6 +213,8 @@ La lista completa está en [`.env.example`](.env.example). El fichero `.env` no 
 ```bash
 docker compose up -d --wait postgres
 ```
+
+Si Docker avisa de que el puerto no está disponible, elige otro y cámbialo en `POSTGRES_PORT` y en `DATABASE_URL`, dentro de `.env`.
 
 **2. Crea las tablas y carga los datos de demo.** `db:seed` acaba con `TalkyTown demo seed complete.` y `db:verify` muestra un resumen en JSON con dos perfiles y cuatro misiones.
 
@@ -273,11 +275,22 @@ Abre <http://127.0.0.1:3100> y entra con el correo de `DEMO_USER_EMAIL`, que est
 | -------------------------------------------------- | --------------------------------------------------------------------- | ------------------------ |
 | `pnpm test`                                        | Reglas, API y componentes web                                         | Solo la instalación      |
 | `pnpm test:coverage`                               | Lo mismo, con umbrales de cobertura                                   | Solo la instalación      |
-| `pnpm test:db`                                     | Restricciones y transacciones de la base de datos                     | PostgreSQL migrado       |
+| `pnpm test:db`                                     | Restricciones y transacciones de la base de datos                     | Una base de datos aparte |
 | `pnpm e2e`                                         | Recorridos en Chromium, en cinco tamaños de pantalla, y accesibilidad | Una base de datos aparte |
 | `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | Estilo y tipos                                                        | Solo la instalación      |
 
 Las pruebas automáticas nunca llaman a una IA real. El 24 de diciembre de 2026, tras actualizar a Node.js 24, pasaban en GitHub Actions 1264 pruebas unitarias, HTTP y de componentes, 176 de base de datos y 121 de navegador, con 4 omitidas ([pull request 47](https://github.com/Ferveloper/talky-town/pull/47/checks)).
+
+`pnpm test:db` borra los perfiles de la base de datos que usa. Para conservar los tuyos, crea otra y úsala solo en esa terminal:
+
+```bash
+docker compose exec -T postgres createdb -U talkytown talkytown_test
+export DATABASE_URL='postgresql://talkytown:talkytown@localhost:15432/talkytown_test?schema=public'
+pnpm db:migrate
+pnpm db:seed
+pnpm test:db
+unset DATABASE_URL
+```
 
 La estrategia está en [testing-strategy.md](docs/development/testing-strategy.md), y la preparación de `pnpm e2e`, en la [guía de la web](docs/setup/phase8-frontend-walkthrough.md).
 

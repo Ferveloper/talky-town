@@ -1,0 +1,5 @@
+# Files that bash or a Linux container reads. On Windows, Git would check them out with CRLF
+# line endings, and bash cannot run a script that has them.
+*.sh text eol=lf
+.env.example text eol=lf
+Dockerfile text eol=lf
