@@ -47,7 +47,7 @@ talkytown/
 | `pnpm test:db`                | Check PostgreSQL constraints, transactions and seed reruns                      |
 | `pnpm e2e`                    | Build and run the browser tests (needs `E2E_DATABASE_URL`)                      |
 | `pnpm e2e:demo`               | Check a deployed demo from outside (`DEMO_BASE_URL`, optional credentials)      |
-| `pnpm e2e:capture`            | Capture the README screenshots and the walkthrough video (throwaway stack)      |
+| `pnpm e2e:capture`            | Capture the README screenshots and record the demo video (throwaway stack)      |
 | `pnpm db:migrate`             | Apply the committed Prisma migrations                                           |
 | `pnpm db:migrate:dev`         | Create and apply a development migration                                        |
 | `pnpm db:seed`                | Load the demo data; it can be repeated                                          |
@@ -111,7 +111,8 @@ Responsibilities:
 
 Database assets live in `apps/api/prisma/`:
 
-- `schema.prisma` and ordered `migrations/` define persistence.
+- `schema.prisma` and ordered `migrations/` define persistence. `../prisma.config.ts` gives the Prisma CLI their paths and the database URL.
+- `../src/prisma/prisma-client.ts` creates every client, in the API and in these scripts, with the `pg` driver adapter ([ADR 0025](../architecture/adr/0025-node-24-vitest-5-nestjs-12-prisma-7.md)).
 - `seed.ts` runs transactional `seed-demo.ts` with deterministic `demo-history.ts` fixtures.
 - `verify-seed.ts` runs read-only checks from `seed-verification.ts`.
 - `test/domain-database.spec.ts`, `test/*.database-spec.ts` and `vitest.database.config.ts` provide opt-in PostgreSQL checks (`pnpm test:db`).

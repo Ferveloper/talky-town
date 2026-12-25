@@ -277,7 +277,7 @@ Abre <http://127.0.0.1:3100> y entra con el correo de `DEMO_USER_EMAIL`, que est
 | `pnpm e2e`                                         | Recorridos en Chromium, en cinco tamaños de pantalla, y accesibilidad | Una base de datos aparte |
 | `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | Estilo y tipos                                                        | Solo la instalación      |
 
-Las pruebas automáticas nunca llaman a una IA real. Al cerrar la fase 13 pasaban 1136 pruebas unitarias, HTTP y de componentes, 164 de base de datos y 121 de navegador, con 4 omitidas ([informe](docs/development/phase13-implementation-report.md)).
+Las pruebas automáticas nunca llaman a una IA real. El 24 de diciembre de 2026, tras actualizar a Node.js 24, pasaban en GitHub Actions 1264 pruebas unitarias, HTTP y de componentes, 176 de base de datos y 121 de navegador, con 4 omitidas ([pull request 47](https://github.com/Ferveloper/talky-town/pull/47/checks)).
 
 La estrategia está en [testing-strategy.md](docs/development/testing-strategy.md), y la preparación de `pnpm e2e`, en la [guía de la web](docs/setup/phase8-frontend-walkthrough.md).
 
@@ -316,9 +316,11 @@ Todas las pantallas, en ordenador y móvil, con alias ficticios:
 
 ## Vídeo demo
 
-![Recorrido animado por TalkyTown](docs/screenshots/walkthrough.gif)
+![Fragmento del vídeo: el niño escribe «I likes dogs» y recibe una corrección amable](docs/screenshots/walkthrough.gif)
 
-El vídeo completo está adjunto a la release `v1.0-tfm`, en la [página de releases](https://github.com/Ferveloper/talky-town/releases).
+El vídeo completo dura 2 minutos y 16 segundos y tiene narración en español, subtítulos y música. Se adjunta a la release `v1.0-tfm`, en la [página de releases](https://github.com/Ferveloper/talky-town/releases).
+
+Música: «Daily Beetle», de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licencia [Creative Commons Atribución 4.0](https://creativecommons.org/licenses/by/4.0/). Narración: voz sintética de Microsoft (`es-ES-XimenaNeural`).
 
 ## Limitaciones conocidas
 

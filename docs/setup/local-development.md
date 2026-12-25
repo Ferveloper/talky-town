@@ -170,18 +170,26 @@ DEMO_RESET_CONFIRM=yes pnpm demo:reset
 
 ## Run with Docker
 
-The public demo stack (`deploy/demo/`) also runs on a developer machine: PostgreSQL, migrations and seed, API, web and the Kokoro sidecar in containers, with the mock provider and a password-protected login. It needs `docker` (or rootless `podman`) with `docker-compose` 1.29+, `git`, `curl`, `openssl`, Node 20 and `uv` or `python3`.
+The public demo stack (`deploy/demo/`) also runs on a developer machine: PostgreSQL, migrations and seed, API, web and the Kokoro sidecar in containers, with the mock provider and a password-protected login. It needs `docker` (or rootless `podman`) with `docker-compose` 1.29+, `git`, `curl`, `openssl`, Node.js and `uv` or `python3`.
 
 ```bash
 cd deploy/demo
 ./init-env.sh http://127.0.0.1:3100   # secrets and .env (mode 600); the origin must match the browser URL
 ./set-password.sh                     # hidden prompt, stores only the hash
-./deploy.sh <git-ref>                 # build, start, health checks, smoke test
+TALKYTOWN_DEMO_DIR="$(git rev-parse --show-toplevel)" ./deploy.sh develop   # build, start, health checks, smoke test
 ```
+
+`TALKYTOWN_DEMO_DIR` makes the script use this clone. Without it, `deploy.sh` creates a second clone in `~/repos/talkytown-demo`, which has no `.env` yet, and stops. The script checks out the latest `develop` of `origin` without a branch and refuses to run with uncommitted tracked changes; `git switch develop` returns to your branch.
 
 Open `http://127.0.0.1:3100` and sign in with `DEMO_USER_EMAIL` (default `demo@talkytown.local`) and the password you set. `pnpm e2e` uses ports 3200 to 3202, so it never clashes with this stack. To run a second copy, set `WEB_PORT` and `COMPOSE_PROJECT_NAME` in `deploy/demo/.env` and make `WEB_APP_ORIGIN` match. Operation, redeploys, rollback and troubleshooting: [deployment guide](../deployment.md).
 
 Two Playwright runs sit beside `pnpm e2e` and are not part of it:
 
 - `pnpm e2e:demo`: checks a deployed demo from outside (`DEMO_BASE_URL`, optional `DEMO_EMAIL` and `DEMO_PASSWORD`), see the [deploy README](../../deploy/demo/README.md#public-verification).
-- `pnpm e2e:capture`: saves the README screenshots to `docs/screenshots/` and records the walkthrough video from a throwaway stack (`CAPTURE_EMAIL`, `CAPTURE_PASSWORD`, optional `CAPTURE_BASE_URL`, `CAPTURE_VIDEO`, and `CAPTURE_EMOJI_DIR` pointing at an unpacked `@fontsource/noto-emoji` package when the host has no emoji font); `apps/web/e2e/capture/optimize.sh` shrinks the PNGs.
+- `pnpm e2e:capture`: saves the README screenshots to `docs/screenshots/` and records the demo video from a freshly started throwaway stack (`CAPTURE_EMAIL`, `CAPTURE_PASSWORD`, optional `CAPTURE_BASE_URL`, `CAPTURE_VIDEO`, `CAPTURE_NARRATION`, and `CAPTURE_EMOJI_DIR` pointing at an unpacked `@fontsource/noto-emoji` package when the host has no emoji font). `apps/web/e2e/capture/optimize.sh` shrinks the PNGs with `ffmpeg`.
+
+The demo video is made in three steps, all in `apps/web/e2e/capture/`:
+
+1. `narrate.py` reads the script in `captions.ts` aloud with a synthetic voice from Spain and writes one WAV per sentence. Its header has the commands. It uses the optional cloud voices of [ADR 0016](../architecture/adr/0016-server-avatar-voices.md), so it runs only by hand and sends nothing but that script.
+2. `pnpm e2e:capture --project walkthrough`, with `CAPTURE_NARRATION` set to that folder, records the browser at the pace of the voice, plus the `.srt` and the times of each sentence. Without the variable the video has subtitles and no narration.
+3. `node apps/web/e2e/capture/convert.mjs [video.webm] [music.mp3]` burns the subtitles, mixes the voices and the music, and writes the MP4 and the GIF excerpt. It needs `ffmpeg` with `libx264` and `libass`, or `FFMPEG` with the path of another binary. If the music changes, update its credit in `captions.ts` and in the README.

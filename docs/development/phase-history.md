@@ -17,7 +17,7 @@ TalkyTown was built in phases, each one closed with a pull request to `develop`,
 | 12    | Tests and quality gates                      | `v0.11-testing-quality`          | [Report](phase12-implementation-report.md)                                                                |
 | 13    | Public demo                                  | `v0.12-deployment`               | [Report](phase13-implementation-report.md)                                                                |
 
-Phase 1 was product definition: [product scope](../product-scope.md) and [UX flow](../ux-flow.md). Phase 14 is the documentation of the Master's Final Project.
+Phase 1 was product definition: [product scope](../product-scope.md) and [UX flow](../ux-flow.md). Phase 14 is the documentation of the Master's Final Project. It started with the move to Node.js 24, Vitest 5, NestJS 12 and Prisma 7 ([ADR 0025](../architecture/adr/0025-node-24-vitest-5-nestjs-12-prisma-7.md)), and it recorded a new demo video, with narration, subtitles and music, and the current README screenshots on that version.
 
 ## Phase 2: technical setup
 
@@ -98,4 +98,4 @@ To pass the dependency audit the web app moved to Next.js 15 and React 19, and a
 
 The project is deployed at <https://vnic-devenger.taild97742.ts.net> with Docker Compose on one server, behind Tailscale Funnel. It runs only the Mock provider and the Kokoro voice. The login asks for an e-mail and a password; without them only the landing page, the login and the safety guide are visible. Login attempts are limited to five per minute and client.
 
-The screenshots of the README were captured with `pnpm e2e:capture` on a throwaway copy of the stack, at 1280×800 and 390×844, with fictional aliases. `pnpm e2e:demo` checks a deployed demo from outside. See the [deployment guide](../deployment.md), the [stack README](../../deploy/demo/README.md), [ADR 0022](../architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md) and [ADR 0024](../architecture/adr/0024-demo-container-deployment.md).
+The first README screenshots were captured with `pnpm e2e:capture` on a throwaway copy of the stack, at 1280×800 and 390×844, with fictional aliases. `pnpm e2e:demo` checks a deployed demo from outside. See the [deployment guide](../deployment.md), the [stack README](../../deploy/demo/README.md), [ADR 0022](../architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md) and [ADR 0024](../architecture/adr/0024-demo-container-deployment.md).
