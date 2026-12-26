@@ -252,7 +252,7 @@ Si algo no arranca, consulta [local-development.md](docs/setup/local-development
 
 Esta opción levanta todo en contenedores, como la demo pública: PostgreSQL, API, web y voz. Exige contraseña y tarda más, porque construye las imágenes y descarga unos 120 MB de voces. Para una primera prueba es más sencilla la [ejecución local](#ejecución-local).
 
-Necesita una terminal bash con Docker, el comando `docker-compose` (con guion, versión 1.29 o posterior), `git`, `curl`, `openssl`, Node.js y `uv` o Python 3. Reserva unos 4 GB de memoria. Desde la raíz del repositorio clonado:
+Necesita una terminal bash con Docker, el comando `docker-compose` (con guion, versión 1.29 o posterior), `git`, `curl`, `openssl`, Node.js y `uv` o Python 3. Reserva unos 4 GB de memoria y 12 GB de disco para la primera construcción; después, `docker builder prune -a` recupera la mitad. Desde la raíz del repositorio clonado:
 
 ```bash
 cd deploy/demo
