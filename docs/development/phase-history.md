@@ -21,7 +21,7 @@ Phase 1 was product definition: [product scope](../product-scope.md) and [UX flo
 
 ## Phase 2: technical setup
 
-pnpm workspaces and Turborepo, the first Next.js and NestJS applications, Docker Compose for PostgreSQL, Prisma, `.env.example` and the CI workflow. `.env` files created in this phase used port 5432; they must point to 55432 to use the Compose database. No reset or volume deletion is needed.
+pnpm workspaces and Turborepo, the first Next.js and NestJS applications, Docker Compose for PostgreSQL, Prisma, `.env.example` and the CI workflow. `.env` files created in this phase used port 5432; they must use the port of the current `.env.example` (15432) to reach the Compose database. No reset or volume deletion is needed.
 
 ## Phase 3: domain model
 
