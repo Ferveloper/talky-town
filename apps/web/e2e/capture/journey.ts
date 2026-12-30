@@ -2,10 +2,65 @@ import { expect, type Page } from "@playwright/test";
 
 export type Step = (name: string, options?: { fullPage?: boolean }) => Promise<void>;
 
+export async function fillLogin(page: Page, email: string, password: string) {
+  await page.getByLabel("Correo").fill(email);
+  await page.getByLabel("Contraseña").fill(password);
+}
+
+export async function submitLogin(page: Page) {
+  await page.getByRole("button", { name: "Entrar en la demo" }).click();
+  await expect(page).toHaveURL(/\/profiles$/);
+}
+
+/** Fills the new-profile form; `createProfile` submits it. */
+export async function fillProfile(page: Page, alias: string) {
+  await page.getByLabel("Alias ficticio").fill(alias);
+  await page.getByRole("combobox", { name: "Edad", exact: true }).selectOption("8");
+}
+
+/** Returns the URL of the new child's home. */
+export async function createProfile(page: Page) {
+  await page.getByRole("button", { name: "Crear perfil", exact: true }).click();
+  await expect(page).toHaveURL(/\/child\/[^/]+$/);
+  await expect(page.getByRole("button", { name: "Empezar Animal Adventure" })).toBeVisible();
+  return page.url();
+}
+
+export async function startAnimalAdventure(page: Page) {
+  await page.getByRole("button", { name: "Empezar Animal Adventure" }).click();
+  await expect(page).toHaveURL(/\/sessions\/[^/]+$/);
+}
+
+export async function typeMessage(page: Page, text: string, delay: number) {
+  await expect(page.getByLabel("Tu mensaje en inglés")).toBeEnabled();
+  await page.getByLabel("Tu mensaje en inglés").pressSequentially(text, { delay });
+}
+
+/** Sends the typed message and waits for it and the avatar's answer. Not for blocked input. */
+export async function submitMessage(page: Page, text: string) {
+  await page.getByRole("button", { name: "Enviar mensaje" }).click();
+  await expect(
+    page.locator(".bubble.child").filter({ has: page.getByText(text, { exact: true }) }),
+  ).toBeVisible();
+  await expect(page.locator(".bubble.avatar").last()).toBeVisible();
+}
+
+/** Plays the latest reply with the server voice, waits for the avatar to speak and returns its audio. */
+export async function playReply(page: Page) {
+  const reply = page.locator(".bubble.avatar").last();
+  await expect(reply.getByText("Voz: Kokoro (servidor local)")).toBeVisible();
+  const audio = page.waitForResponse(/\/turns\/[^/]+\/speech$/);
+  await reply.getByRole("button", { name: "Escuchar respuesta" }).click();
+  const response = await audio;
+  expect(response.status()).toBe(200);
+  await expect(page.locator(".avatar-display.speaking")).toHaveCount(1);
+  return { reply, audio: await response.body() };
+}
+
 /**
- * The scripted visit shared by the screenshot capture and the walkthrough video: login, child
- * profile, mission with a correction and a server voice, rewards, adult panel and provider page.
- * Aliases only. `step` saves a PNG or just pauses, `pace` slows the video down.
+ * The scripted visit of the screenshot capture: login, child profile, mission with a correction and
+ * a server voice, rewards, adult panel and provider page. Aliases only. `step` saves a PNG. The
+ * video (walkthrough.spec.ts) reuses the helpers above with its own script.
  */
 export async function visit(
   page: Page,
@@ -23,20 +78,14 @@ export async function visit(
   await expect(page.getByLabel("Correo")).toBeVisible();
   await pause();
   await step("01-login", { fullPage: false });
-  await page.getByLabel("Correo").fill(email);
-  await page.getByLabel("Contraseña").fill(password);
-  await page.getByRole("button", { name: "Entrar en la demo" }).click();
-  await expect(page).toHaveURL(/\/profiles$/);
+  await fillLogin(page, email, password);
+  await submitLogin(page);
   await pause();
 
   await page.getByRole("link", { name: /Nuevo perfil/ }).click();
-  await page.getByLabel("Alias ficticio").fill(alias);
-  await page.getByRole("combobox", { name: "Edad", exact: true }).selectOption("8");
+  await fillProfile(page, alias);
   await pause(0.5);
-  await page.getByRole("button", { name: "Crear perfil", exact: true }).click();
-  await expect(page).toHaveURL(/\/child\/[^/]+$/);
-  const home = page.url();
-  await expect(page.getByRole("button", { name: "Empezar Animal Adventure" })).toBeVisible();
+  const home = await createProfile(page);
   await pause();
   await step("02-child-home");
 
@@ -46,28 +95,17 @@ export async function visit(
   await step("03-mission-picker");
 
   await page.goto(home);
-  await page.getByRole("button", { name: "Empezar Animal Adventure" }).click();
-  await expect(page).toHaveURL(/\/sessions\/[^/]+$/);
+  await startAnimalAdventure(page);
   const send = async (text: string) => {
-    await expect(page.getByLabel("Tu mensaje en inglés")).toBeEnabled();
-    await page.getByLabel("Tu mensaje en inglés").pressSequentially(text, { delay: pace / 15 });
+    await typeMessage(page, text, pace / 15);
     await pause(0.4);
-    await page.getByRole("button", { name: "Enviar mensaje" }).click();
-    await expect(
-      page.locator(".bubble.child").filter({ has: page.getByText(text, { exact: true }) }),
-    ).toBeVisible();
-    await expect(page.locator(".bubble.avatar").last()).toBeVisible();
+    await submitMessage(page, text);
     await pause();
   };
   await send("dog");
   await send("I likes dogs");
   await expect(page.getByText("I like dogs", { exact: true })).toBeVisible();
-  const reply = page.locator(".bubble.avatar").last();
-  await expect(reply.getByText("Voz: Kokoro (servidor local)")).toBeVisible();
-  const audio = page.waitForResponse(/\/turns\/[^/]+\/speech$/);
-  await reply.getByRole("button", { name: "Escuchar respuesta" }).click();
-  expect((await audio).status()).toBe(200);
-  await expect(page.locator(".avatar-display.speaking")).toHaveCount(1);
+  const { reply } = await playReply(page);
   await pause(1.5);
   await step("04-conversation-correction-voice");
   await reply.getByRole("button", { name: "Detener voz" }).click();

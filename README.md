@@ -3,134 +3,220 @@
 [![CI](https://github.com/Ferveloper/talky-town/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/Ferveloper/talky-town/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Ferveloper/talky-town/actions/workflows/codeql.yml/badge.svg?branch=develop)](https://github.com/Ferveloper/talky-town/actions/workflows/codeql.yml)
 
-**TalkyTown** is a gamified AI language learning web application for children aged 5 to 12.
+**Demo pública:** <https://vnic-devenger.taild97742.ts.net> (pide usuario y contraseña, ver [Usuario demo](#usuario-demo))
 
-The goal of the project is to let children practice English through friendly AI avatars, guided missions, free conversation, gentle corrections, XP, badges and visible learning progress.
+TalkyTown es una aplicación web para que niños de 5 a 12 años practiquen inglés conversando con personajes animados. Es un Trabajo de Fin de Máster.
 
-This repository is being developed as a Master's Final Project. It prioritizes a professional, demonstrable and well-documented MVP over an oversized unfinished product.
+![Conversación con un personaje: progreso de la misión, corrección, voz y puntos ganados](docs/screenshots/desktop-04-conversation-correction-voice.png)
 
----
+## Contenido
 
-## 1. Product vision
+- **El proyecto:** [Descripción general](#descripción-general) · [Objetivos](#objetivos-del-proyecto) · [Público](#público-objetivo) · [Funcionalidades](#funcionalidades-principales)
+- **Cómo está hecho:** [Stack](#stack-tecnológico) · [Arquitectura](#arquitectura) · [Estructura](#estructura-del-proyecto) · [Datos](#modelo-de-datos) · [IA](#uso-de-ia) · [Proveedores](#proveedores-soportados) · [Seguridad infantil](#seguridad-infantil) · [Gamificación](#gamificación)
+- **Ponerlo en marcha:** [Instalación](#instalación) · [Variables](#variables-de-entorno) · [Ejecución local](#ejecución-local) · [Docker](#ejecución-con-docker) · [Testing](#testing) · [Despliegue](#despliegue)
+- **Verlo:** [Usuario demo](#usuario-demo) · [Capturas](#capturas) · [Vídeo](#vídeo-demo)
+- **Balance:** [Limitaciones](#limitaciones-conocidas) · [Roadmap](#roadmap-futuro) · [Documentación](#documentación) · [Licencia](#licencia)
 
-TalkyTown is a playful digital town where children can practice English by talking to friendly AI avatars.
+## Descripción general
 
-The first MVP focuses on:
+Un adulto entra en la aplicación y crea un perfil para el niño con un alias, su edad y su nivel. El niño elige una misión, por ejemplo pedir un helado, o una conversación libre. Escribe o dicta en inglés, y un personaje le responde, le corrige con amabilidad y le propone el siguiente paso. Al practicar gana puntos, insignias y días de racha. El adulto consulta después qué ha practicado y qué errores se repiten.
 
-- Children aged **5 to 12**.
-- Spanish-speaking children learning **English**.
-- A web application.
-- A safe and child-friendly experience.
-- Conversation with AI avatars.
-- Guided missions and free talk.
-- XP, badges, streaks and progress.
-- AI provider abstraction, including mock, cloud and local OpenAI-compatible providers.
+Funciona completa **sin claves de IA ni coste**, gracias a un proveedor simulado llamado Mock. También puede conectarse a un modelo real, en la nube o en el propio equipo.
 
----
+## Objetivos del proyecto
 
-## 2. MVP scope
+- Practicar inglés conversando, en un entorno donde equivocarse no tiene castigo.
+- Tratar la seguridad infantil como parte de la arquitectura, no como una frase en el prompt.
+- Poder cambiar de proveedor de IA sin tocar la lógica de la conversación.
+- Usar puntos e insignias para motivar, con reglas que decide el servidor y no la IA.
+- Entregar un producto acotado, probado, desplegado y fácil de evaluar.
 
-The first version should allow an evaluator or user to:
+El alcance completo está en [product-scope.md](docs/product-scope.md).
 
-1. Enter the app using demo mode.
-2. Select or create a child profile.
-3. Choose an avatar.
-4. Start a free conversation or guided mission.
-5. Interact with the avatar by text.
-6. Optionally use basic voice input/output if available.
-7. Receive friendly language corrections.
-8. Gain XP.
-9. Unlock basic badges.
-10. Review learning progress from a parent dashboard.
-11. Switch or configure AI providers.
-12. Run the project locally with clear documentation.
-13. Access a deployed demo if available.
+## Público objetivo
 
----
+| Quién                                  | Qué hace en TalkyTown                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------- |
+| Niños de 5 a 12 años, hispanohablantes | Practican inglés. El lenguaje se adapta a tres franjas: 5–7, 8–10 y 11–12. |
+| Adultos responsables                   | Crean los perfiles, revisan el progreso y configuran la IA y la voz.       |
+| Evaluador del TFM                      | Prueba el recorrido completo en la demo o en su equipo.                    |
 
-## 3. Tech stack
+## Funcionalidades principales
 
-| Layer       | Technology                          |
-| ----------- | ----------------------------------- |
-| Monorepo    | pnpm workspaces + Turborepo         |
-| Frontend    | Next.js + TypeScript                |
-| UI          | Tailwind CSS + shadcn/ui            |
-| Animation   | Framer Motion / Lottie              |
-| Backend     | NestJS + TypeScript                 |
-| Database    | PostgreSQL                          |
-| ORM         | Prisma                              |
-| AI          | OpenAI-compatible provider adapters |
-| Testing     | Vitest + Supertest                  |
-| E2E         | Playwright                          |
-| Local infra | Docker Compose                      |
-| Deploy      | Docker Compose + Tailscale Funnel   |
+- **Perfiles infantiles** con alias, edad, nivel de inglés y personaje: Luna o Max.
+- **Cuatro misiones guiadas**, según la edad, con tres objetivos, pistas y barra de progreso.
+- **Conversación libre** con el personaje.
+- **Correcciones amables**: muestran la frase corregida y, si la hay, una explicación breve.
+- **Voz opcional**: dictado con revisión del texto antes de enviarlo y lectura en voz alta de las respuestas. Siempre se puede escribir y leer.
+- **Recompensas**: puntos de experiencia (XP), niveles, siete insignias y racha de días.
+- **Resumen de cada sesión** con objetivos, palabras practicadas e insignias.
+- **Panel del adulto**: resumen semanal, errores frecuentes, palabras y sesiones. La conversación no se muestra hasta que el adulto la abre.
+- **Configuración de IA**: guardar, probar y activar un proveedor desde la interfaz.
 
----
+La interfaz está en español y la práctica, en inglés. El recorrido por pantallas está en [ux-flow.md](docs/ux-flow.md).
 
-## 4. Repository structure
+## Stack tecnológico
 
-```txt
-talkytown/
-  apps/
-    web/                 # Next.js frontend
-    api/                 # NestJS backend
-  packages/
-    shared/              # Shared TypeScript types, DTOs and utilities
-    ai-core/             # AI provider interfaces and adapters
-  docs/
-    product-scope.md
-    ux-flow.md
-    development/
-    design/
-    architecture/
-    api/
-    setup/
-  docker-compose.yml
-  pnpm-workspace.yaml
-  package.json
-  turbo.json
-  README.md
-  AGENTS.md
+| Capa       | Tecnología                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| Monorepo   | pnpm workspaces y Turborepo, sobre Node.js 24                                                  |
+| Lenguaje   | TypeScript 5 en modo estricto                                                                  |
+| Web        | Next.js 16 y React 19                                                                          |
+| Interfaz   | Tailwind CSS 3, componentes al estilo de shadcn/ui e iconos Lucide                             |
+| Animación  | Transiciones y `@keyframes` de CSS, sin librería. Respeta la opción de reducir movimiento.     |
+| API        | NestJS 12, con documentación Swagger                                                           |
+| Datos      | PostgreSQL 16 y Prisma 7                                                                       |
+| IA         | Adaptador propio para API compatibles con OpenAI y validación con Zod 4. Sin SDK de proveedor. |
+| Voz        | Web Speech API del navegador y, opcional, un servicio en Python 3.12 (FastAPI) con Kokoro      |
+| Pruebas    | Vitest 5, Supertest, Testing Library, Playwright, axe y pytest                                 |
+| Calidad    | ESLint, Prettier, GitHub Actions, CodeQL y Dependabot                                          |
+| Despliegue | Docker Compose y Tailscale Funnel                                                              |
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    nav["Navegador"] -->|"mismo origen, cookie HttpOnly"| web["Web<br/>Next.js + BFF"]
+    web -->|"HTTP + JWT"| api["API<br/>NestJS"]
+    api --> db[("PostgreSQL")]
+    api --> mock["Mock<br/>dentro de la API"]
+    api -.->|opcional| ia["Modelo real<br/>nube o local"]
+    api -.->|opcional| voz["Servicio de voz<br/>Python"]
 ```
 
----
+El navegador solo habla con la web. Esta tiene una capa de servidor, o BFF (_backend for frontend_), que guarda la sesión en una cookie y reenvía las peticiones a la API. Las reglas de negocio están en la API: permisos, seguridad, misiones, recompensas y elección del proveedor.
 
-## 5. Local development
+[architecture.md](docs/architecture.md) detalla los componentes, el recorrido de un mensaje paso a paso y el despliegue. Las decisiones están en los [ADR](docs/architecture/adr/README.md) (registros de decisiones de arquitectura).
 
-### 5.1 Prerequisites
+## Estructura del proyecto
 
-- Node.js 20.9+
-- pnpm 9+
-- Docker and Docker Compose
-- Git
+```txt
+apps/
+  web/           Aplicación Next.js y BFF
+  api/           API NestJS, esquema Prisma, migraciones y datos de demo
+  speech/        Servicio de voz opcional en Python
+packages/
+  shared/        Tipos, contratos y catálogo de misiones
+  ai-core/       Interfaz de proveedores, Mock, adaptador y prompt
+config/          Destinos de IA permitidos
+deploy/demo/     Docker Compose y scripts de la demo
+docs/            Documentación técnica
+```
 
-### 5.2 Install dependencies
+Todos los scripts y el detalle por carpetas están en [project-structure.md](docs/development/project-structure.md).
+
+## Modelo de datos
+
+```mermaid
+erDiagram
+    User ||--o{ ChildProfile : "tiene"
+    User |o--o{ AiProviderConfig : "configura"
+    Avatar |o--o{ ChildProfile : "acompaña"
+    ChildProfile ||--o{ ConversationSession : "practica"
+    Mission |o--o{ ConversationSession : "guía"
+    ConversationSession ||--o{ ConversationTurn : "contiene"
+    ChildProfile ||--o{ XpEvent : "gana"
+    ChildProfile ||--o{ ChildBadge : "consigue"
+    Badge ||--o{ ChildBadge : "define"
+    ChildProfile ||--o{ VocabularyItem : "usa"
+    ChildProfile |o--o{ SafetyEvent : "puede generar"
+```
+
+`User` es siempre un adulto. `XpEvent` es el registro que manda sobre los puntos: los totales se pueden reconstruir a partir de él. `SafetyEvent` registra un incidente sin el texto original. Las reglas y restricciones están en [domain-model.md](docs/architecture/domain-model.md).
+
+## Uso de IA
+
+La IA redacta la respuesta del personaje y, si procede, una corrección. No decide puntos, insignias, avance de las misiones ni qué se guarda.
+
+En cada mensaje:
+
+1. La API revisa el texto del niño. Si no es adecuado, el modelo no llega a recibirlo.
+2. Construye un prompt según la edad, el nivel, el personaje y la misión, con un historial ya filtrado.
+3. El modelo debe devolver un JSON con un formato exacto. Si no lo cumple, el resultado es un error controlado, nunca un texto sin validar.
+4. La API revisa los textos generados.
+5. Solo entonces guarda el turno y calcula las recompensas.
+
+Más detalle en [prompts.md](docs/prompts.md).
+
+## Proveedores soportados
+
+| Tipo                      | Para qué sirve                                        | Necesita                           |
+| ------------------------- | ----------------------------------------------------- | ---------------------------------- |
+| `mock`                    | Demo, pruebas y evaluación                            | Nada                               |
+| `local-openai-compatible` | Un modelo en tu equipo: Ollama, LM Studio o llama.cpp | El servidor en marcha              |
+| `openai-compatible-cloud` | Un servicio en la nube con la API Chat Completions    | Una clave y autorizar su dirección |
+
+- Los datos de demo dejan activo el Mock. El adulto puede elegir otro en **Adultos → Configurar IA**. Las claves solo se leen de variables de entorno.
+- Cada conversación conserva hasta el final el proveedor y el modelo con los que empezó.
+- Si un proveedor real falla, el niño ve un aviso y puede reintentar. **Nunca se sustituye por el Mock a escondidas.**
+- Solo se permiten los destinos de [`config/ai-runtime-policy.json`](config/ai-runtime-policy.json). De fábrica acepta servidores locales y ninguno en la nube.
+
+Más detalle en [ai-providers.md](docs/ai-providers.md).
+
+## Seguridad infantil
+
+- **Pocos datos.** Se usan alias. El personaje nunca pide datos personales. El niño puede decir su nombre de pila al presentarse, pero se bloquean apellidos, dirección, teléfono, colegio y ubicación.
+- **Doble revisión.** Se comprueba lo que escribe el niño y lo que genera la IA, con reglas en español e inglés.
+- **Respuestas de apoyo.** Un tema inadecuado se redirige con amabilidad. Si el niño cuenta que lo está pasando mal, recibe un mensaje de apoyo en español.
+- **Sin rastro del texto bloqueado.** No se guarda ni da puntos.
+- **Voz con control.** La aplicación no guarda audio. El dictado funciona en el propio dispositivo, salvo que un adulto elija el servicio del navegador, que puede enviar el audio fuera.
+
+Son reglas de detección para una demo educativa, no una certificación: pueden fallar, no avisan a la familia y no hay supervisión humana. La política completa está en [safety.md](docs/safety.md).
+
+## Gamificación
+
+- **XP:** se gana al practicar y al completar misiones. Equivocarse no resta.
+- **Nivel:** sube con los XP. Es independiente del nivel de inglés, que elige el adulto.
+- **Racha:** días seguidos de práctica, en hora de Madrid.
+- **Insignias:** siete, por hechos concretos como el primer mensaje, una misión completada o tres días seguidos.
+
+Todo se calcula en el servidor, y repetir una petición no duplica puntos. Las cantidades y reglas exactas están en [gamification.md](docs/gamification.md).
+
+## Instalación
+
+Necesitas **Git**, **Node.js 24**, **pnpm 9** (`npm install -g pnpm@9`) y **Docker** con Docker Compose. Los comandos son para una terminal bash; en Windows usa Git Bash o WSL y clona en una carpeta de ruta corta, como `C:\dev`, porque las rutas muy largas hacen fallar la instalación.
 
 ```bash
+git clone https://github.com/Ferveloper/talky-town.git
+cd talky-town
 pnpm install
 ```
 
-### 5.3 Configure environment
+La instalación también genera el cliente de Prisma y debe terminar sin errores. Ahora crea el fichero de configuración y escribe en él una clave de sesión aleatoria:
 
 ```bash
 cp .env.example .env
+node -e "const fs=require('fs');fs.writeFileSync('.env',fs.readFileSync('.env','utf8').replace(/^JWT_SECRET=.*$/m,'JWT_SECRET='+require('crypto').randomBytes(32).toString('hex')))"
 ```
 
-Set a private `JWT_SECRET` of at least 32 characters in `.env`. Runtime startup
-requires it; no secret is generated automatically. Tests inject a deterministic
-test secret. Other example defaults work with the included Compose database.
+Estos dos comandos no muestran nada. Para comprobarlos, abre `.env`: la línea `JWT_SECRET=` ya tiene valor.
 
-### 5.4 Start PostgreSQL
+## Variables de entorno
+
+Para probar la aplicación basta con `JWT_SECRET`, que acabas de generar. El resto ya tiene un valor válido o es opcional:
+
+| Variable                                     | Para qué sirve                                                      | Valor inicial           |
+| -------------------------------------------- | ------------------------------------------------------------------- | ----------------------- |
+| `JWT_SECRET`                                 | Firma las sesiones. **Obligatoria**, de 32 caracteres o más.        | Vacía                   |
+| `DATABASE_URL`, `POSTGRES_PORT`              | Conexión con PostgreSQL. Si cambias el puerto, cámbialo en las dos. | Puerto 15432            |
+| `WEB_APP_ORIGIN`                             | Dirección exacta de la web en el navegador                          | `http://localhost:3000` |
+| `DEMO_AUTH_MODE`                             | `open` entra sin contraseña; `password` la exige                    | `open`                  |
+| `AI_CLOUD_API_KEY`, `AI_LOCAL_API_KEY`       | Claves de los proveedores reales                                    | Opcionales              |
+| `SPEECH_SERVICE_URL`, `SPEECH_SERVICE_TOKEN` | Servicio de voz                                                     | Opcionales              |
+
+La lista completa está en [`.env.example`](.env.example). El fichero `.env` no se sube al repositorio.
+
+## Ejecución local
+
+**1. Arranca la base de datos.** El comando termina cuando PostgreSQL está listo.
 
 ```bash
 docker compose up -d --wait postgres
 ```
 
-TalkyTown PostgreSQL listens on `localhost:55432` (container port 5432), leaving
-native Windows PostgreSQL on 5432 untouched. To choose another host port, set
-`POSTGRES_PORT` in `.env` and update the port in `DATABASE_URL` to match.
+Si Docker avisa de que el puerto no está disponible, elige otro y cámbialo en `POSTGRES_PORT` y en `DATABASE_URL`, dentro de `.env`.
 
-### 5.5 Run migrations and seed
+**2. Crea las tablas y carga los datos de demo.** `db:seed` acaba con `TalkyTown demo seed complete.` y `db:verify` muestra un resumen en JSON con dos perfiles y cuatro misiones.
 
 ```bash
 pnpm db:migrate
@@ -138,276 +224,155 @@ pnpm db:seed
 pnpm db:verify
 ```
 
-### 5.6 Start development
+**3. Arranca la web y la API.** Deja la terminal abierta; se para con `Ctrl+C`.
 
 ```bash
 pnpm dev
 ```
 
-Expected apps:
+| Dirección                            | Qué debes ver                                    |
+| ------------------------------------ | ------------------------------------------------ |
+| <http://localhost:3000>              | La portada de TalkyTown                          |
+| <http://localhost:3001/docs>         | La documentación Swagger de la API               |
+| <http://localhost:3001/health/ready> | La confirmación de que la API llega a PostgreSQL |
 
-- Web: `http://localhost:3000`
-- API: `http://localhost:3001`
-- API docs: `http://localhost:3001/docs`
-- Health: `http://localhost:3001/health` (liveness) and `http://localhost:3001/health/ready` (checks the database)
+Usa `localhost`, no `127.0.0.1`: la web rechaza peticiones de un origen distinto al configurado.
 
-The database scripts load defaults from `.env.example` and override them with `.env`
-when present, so the first local run works with the included Docker Compose
-PostgreSQL settings.
+**4. Prueba el recorrido principal:**
 
-Existing `.env` files from Phase 2 must update their database URL from port 5432 to
-55432 when using this Compose service. No database reset or volume deletion is needed.
+1. En la portada pulsa **Entrar** y después **Entrar en la demo**. No pide contraseña.
+2. Crea un perfil con un alias inventado y 8 años. También puedes usar los de ejemplo, Sofia y Leo.
+3. Abre la misión **Animal Adventure** y envía, uno a uno, `dog`, `I likes dogs` y `cat`.
+4. La misión avanza a 33 %, 67 % y 100 %. El segundo mensaje recibe la corrección «I like dogs». Al final, el perfil nuevo tiene 45 XP y cuatro insignias.
+5. Entra en **Adultos** y abre el perfil para ver el resumen semanal y el error detectado.
 
----
+Si algo no arranca, consulta [local-development.md](docs/setup/local-development.md). La voz del servidor es opcional y se explica en [phase9-enhanced-voices.md](docs/setup/phase9-enhanced-voices.md). Sin ella se usan las voces instaladas en el navegador.
 
-## 6. Root scripts
+## Ejecución con Docker
 
-| Script                | Purpose                                                                    |
-| --------------------- | -------------------------------------------------------------------------- |
-| `pnpm dev`            | Start all development apps                                                 |
-| `pnpm build`          | Build all apps/packages                                                    |
-| `pnpm test`           | Run all tests                                                              |
-| `pnpm test:coverage`  | Run unit/HTTP/component tests with coverage thresholds                     |
-| `pnpm test:db`        | Verify PostgreSQL constraints and seed reruns                              |
-| `pnpm lint`           | Run linting                                                                |
-| `pnpm format`         | Format the repository                                                      |
-| `pnpm format:check`   | Check formatting without writing                                           |
-| `pnpm db:migrate`     | Run Prisma migrations in the API app                                       |
-| `pnpm db:migrate:dev` | Create/apply a development Prisma migration                                |
-| `pnpm db:seed`        | Seed demo data                                                             |
-| `pnpm demo:reset`     | Wipe the demo adult's data and re-seed (needs `DEMO_RESET_CONFIRM=yes`)    |
-| `pnpm db:verify`      | Check demo relationships, counters and XP                                  |
-| `pnpm db:validate`    | Validate the Prisma schema                                                 |
-| `pnpm db:studio`      | Open Prisma Studio                                                         |
-| `pnpm typecheck`      | Run TypeScript checks                                                      |
-| `pnpm e2e`            | Build and run isolated real browser acceptance (E2E_DATABASE_URL required) |
-| `pnpm e2e:demo`       | Check a deployed demo from outside (`DEMO_BASE_URL`, optional credentials) |
-| `pnpm e2e:capture`    | Capture the README screenshots and the walkthrough video (throwaway stack) |
+Esta opción levanta todo en contenedores, como la demo pública: PostgreSQL, API, web y voz. Exige contraseña y tarda más, porque construye las imágenes y descarga unos 120 MB de voces. Para una primera prueba es más sencilla la [ejecución local](#ejecución-local).
 
----
-
-## 7. AI providers
-
-TalkyTown must support provider abstraction from the beginning.
-
-Initial providers:
-
-| Provider                  | Purpose                                         |
-| ------------------------- | ----------------------------------------------- |
-| `mock`                    | Demo, tests and no-cost evaluation              |
-| `openai-compatible-cloud` | Cloud LLM provider                              |
-| `local-openai-compatible` | Ollama / LM Studio using configurable `baseUrl` |
-
-Phase 5 registers Mock and real cloud/local runtimes sharing one OpenAI-compatible
-Chat Completions adapter. Adult-scoped AiProviderConfig selects the provider and
-stores non-secret URL/model. Environment holds AI_CLOUD_API_KEY and optional
-AI_LOCAL_API_KEY only; server destinations/limits are authorized in
-config/ai-runtime-policy.json. Default policy permits local loopback servers and
-no cloud origin. Configure/test/activate through Swagger; activation checks key
-presence but only test/inference verifies it. Existing sessions retain their
-provider/model. Real failures return controlled errors without Mock substitution.
-
----
-
-## 8. Safety principles
-
-TalkyTown is designed for children, so the application must follow these principles:
-
-- Do not ask children for personal data.
-- Use aliases instead of real names.
-- Do not store raw audio by default.
-- Redirect unsafe or inappropriate topics.
-- Use age-adapted prompts.
-- Keep corrections friendly and motivational.
-- Provide safe error/retry guidance for AI failures and graceful voice fallbacks; switching to Mock requires explicit adult selection for new sessions.
-- Keep parent controls separate from the child experience.
-
----
-
-## 9. Design references
-
-Design assets and Stitch exports should be placed under:
-
-```txt
-docs/design/
-  stitch/
-  references/
-  contact-sheets/
-```
-
-The UI implementation should follow the visual direction defined in:
-
-- `docs/product-scope.md`
-- `docs/ux-flow.md`
-- `docs/design/design-system.md`
-- Stitch screen exports
-
----
-
-## 10. Documentation required for the Master's Final Project
-
-The final delivery should include:
-
-- Complete `README.md`
-- Public GitHub repository, preferably
-- Installation and execution instructions
-- Project structure
-- Main features
-- Deployment URL, if available
-- Slides URL or slides file
-- Demo user credentials
-- Screenshots or demo video
-- Limitations and roadmap
-
----
-
-## 11. Current phase
-
-Current phase: **Phase 13 - Deployment** (the public demo is live, see [Phase 13](#phase-13--public-demo)). The list below is the Phase 8 outcome, kept for reference.
-
-Phase 8 outcome:
-
-- Explicit-secret demo authentication and adult ownership.
-- Child profiles with learningLevel proficiency and selected avatar.
-- Eligible missions, sessions, safe text/transcribed-voice messages and Mock responses.
-- Request-ID idempotency, atomic ledger rewards, vocabulary and basic badges.
-- Deterministic three-step mission progression and ledger-derived progress.
-- Database-authoritative provider configuration/selection and controlled runtime errors.
-- Real cloud/local inference, strict pedagogical JSON validation and safe native fetch.
-- Provider/model pinning, active-session URL protection and deterministic offline tests.
-- Existing Prisma schema, mission/reward/safety/provider architecture preserved.
-- Spanish functional frontend: demo login, profiles, missions, text conversation, summary, rewards and adult views.
-- HttpOnly-cookie BFF, bounded immutable retries, safe history restoration and deduplicated celebrations.
-- Adult provider save, activate and live test as separate explicit actions; login preserves selection.
-- Local Quicksand/Luna/Max assets, responsive keyboard-accessible screens and reduced motion.
-- Contextual EN/ES guardrails, Spanish distress support and safe historical response boundaries.
-- Derived numeric levels, Madrid streaks, seven event-based badges and stable completion rewards.
-- Independent badge catalog synchronization and dry-run/apply historical reconciliation.
-
-See [safety policy and historical alias recovery](docs/safety.md) and
-[Phase 6 acceptance](docs/development/phase6-child-safety-checklist.md).
-
-See [domain model](docs/architecture/domain-model.md),
-[Phase 4 checklist](docs/development/phase4-functional-backend-checklist.md),
-[backend contracts](docs/api/phase4-backend-contracts.md),
-[Swagger walkthrough](docs/setup/phase4-demo-walkthrough.md) and
-[local development](docs/setup/local-development.md).
-
-The demo seed includes Sofia (age 9, 155 XP), Leo (age 6, 35 XP), Luna, Max,
-four missions and seven badge definitions, plus six sessions, 36 turns, 21 XP
-events, eight badge awards and eight vocabulary items. Historical practice dates are
-fixed in May 2026; current streaks are derived using Europe/Madrid calendar dates.
-Since Phase 11 Sofia also has two free-talk sessions with gentle corrections ("I likes",
-"I has", "a apple"), dated relative to the seed clock on Wednesday of the previous Madrid
-week and in the current week, so the adult learning report shows weekly activity and
-frequent errors. Re-running the seed on a later day moves those two sessions.
-Phase 4 added functional backend APIs. Phase 5 added real provider execution.
-Phase 8 integrates the functional frontend. Automated acceptance is separate from the
-required manual real-runtime validation; do not claim final Phase 5 completion
-until that evidence is recorded.
-learningLevel is learner proficiency and never recalculated from XP. Phase 7 adds
-separate numeric gamification levels, current streaks and seven event-based badges.
-XP remains ledger-authoritative; badges grant no bonus XP. Speech remains deferred to Phase 9.
-
-The demo adult is shared, with fictional profiles and no visitor privacy isolation.
-Since Phase 13 the public deployment restricts access with credentials instead (see below).
-Login never activates Mock implicitly. Existing conversations keep their provider/model.
-See the [frontend walkthrough](docs/setup/phase8-frontend-walkthrough.md),
-[Phase 8 implementation report and evidence](docs/development/phase8-implementation-report.md),
-[BFF decision](docs/architecture/adr/0013-frontend-bff-and-demo-session.md) and
-[retry/retention decision](docs/architecture/adr/0014-frontend-replay-and-celebrations.md).
-
-Browser acceptance requires a separate loopback PostgreSQL database ending in \_e2e:
-set E2E_DATABASE_URL, install Chromium with pnpm exec playwright install chromium,
-then run pnpm e2e. The runner builds real apps on ports 3200/3201 and cleans only
-its uniquely owned fictional fixtures. Do not reset the development database.
-
-Phase 7: [API and badge criteria](docs/api/phase7-gamification-contracts.md),
-[Mock walkthrough and administration](docs/setup/phase7-gamification-walkthrough.md),
-[acceptance checklist](docs/development/phase7-gamification-checklist.md),
-[gamification ADR](docs/architecture/adr/0012-gamification-levels-streaks-and-achievements.md).
-
-Install canonical badge definitions independently of demo data with
-`pnpm gamification:catalog`. Preview historical repairs with
-`pnpm gamification:reconcile`; add `--apply` to persist repairs, optionally scoped
-with `--child-profile-id ID`. Reconciliation never creates XP or invokes AI.
-
----
-
-Phase 5: [provider contracts](docs/api/phase5-provider-contracts.md),
-[Ollama/LM Studio/cloud walkthrough and live gate](docs/setup/phase5-real-provider-walkthrough.md),
-[acceptance checklist](docs/development/phase5-real-providers-checklist.md).
-
-## 12. License
-
-This project uses the license defined in `LICENSE`.
-
-## Phase 9 — Essential browser voice
-
-The conversation supports explicit, bounded browser recognition, editable transcription and manual local-voice playback. Local-only is the default and requires verified on-device support plus an already-installed language pack. An adult may explicitly choose browser-service recognition in **Adultos** after reading that audio may leave the device. This memory-only demo choice resets on reload/logout/identity change; it is not verified legal parental consent. Typing always works without speech.
-
-No audio is persisted. Unconfirmed recognition stays in memory; confirmed submitted text is an ordinary message, including accepted server history and up to 15-minute scoped pending sessionStorage retention. No complete browser transcript history is stored. Voice does not grant extra XP. See [voice walkthrough](docs/setup/phase9-voice-walkthrough.md), [ADR 0015](docs/architecture/adr/0015-essential-browser-voice.md) and [acceptance evidence](docs/development/phase9-implementation-report.md). Level 2 adds optional server avatar voices.
-
-### Phase 9 Level 2 — Enhanced avatar voices
-
-An optional Python sidecar (`apps/speech`) voices stored, safety-reviewed avatar replies with Kokoro (local CPU, default automatic choice), Pocket TTS (local CPU, gated weights) or, only after an explicit adult choice, Microsoft Edge online voices through the unofficial edge-tts library. The browser sends identifiers only; audio is never stored and Replay audio lives in memory. Failures fall back to local browser voices and then text, never to the cloud. Without the sidecar the Level 1 experience is unchanged. Setup: `pnpm speech:models` and `pnpm speech:dev`; see [enhanced voices](docs/setup/phase9-enhanced-voices.md) and [ADR 0016](docs/architecture/adr/0016-server-avatar-voices.md).
-
-## Phase 10 — Guided missions
-
-The four MVP missions (Meet a New Friend, Animal Adventure, Ice Cream Shop, Space Explorer) now guide the child step by step. A shared catalogue (`packages/shared/src/missions.ts`) holds every mission text; the API evaluates three deterministic objectives per mission and remains the only authority for progress, XP and badges. The child home recommends the next mission, `/missions` lists the missions for the child's age with difficulty, XP and «Completada», the conversation header shows the current objective, an English hint and a checklist, and the session summary (XP breakdown, objectives, badges, practiced words and a «Recuerda» tip) is rebuilt from stored data through `GET /conversations/sessions/:id/summary`, so it survives a reload. The Mock provider replies with mission-aware, deterministic text. A child may now say their first name ("My name is Leo"); surnames, full names, school, address and the other sensitive data stay blocked, and the avatar never asks for a name.
-
-No Prisma migration. See the [Phase 10 mission contracts](docs/api/phase10-mission-contracts.md), [ADR 0017 (mission catalogue)](docs/architecture/adr/0017-guided-mission-catalogue.md), [ADR 0018 (first names)](docs/architecture/adr/0018-child-may-say-first-name.md), the [safety policy](docs/safety.md#phase-10-first-names-in-guided-missions) and the [Phase 10 implementation report](docs/development/phase10-implementation-report.md).
-
-## Phase 11 — Adult panel and progress
-
-The adult panel now explains what the child practised: a Monday–Sunday weekly summary in Europe/Madrid (no weekly goal), practised words, missions, latest badges, an «Área de mejora» card with aggregated correction patterns from the last 30 days and recent activity. Sessions are listed with «Cargar más»; a session shows its educational summary and loads the conversation only when the adult presses «Ver conversación». The Mock corrects common mistakes («I likes → I like») so the demo shows patterns without API keys.
-
-No Prisma migration. See the [Phase 11 adult progress contracts](docs/api/phase11-adult-progress-contracts.md), [ADR 0019 (adult learning report)](docs/architecture/adr/0019-adult-learning-report.md), the [safety policy](docs/safety.md#phase-11-adult-facing-text) and the [Phase 11 implementation report](docs/development/phase11-implementation-report.md).
-
-## Phase 12 — Testing and quality
-
-The project now shows its quality on GitHub. Coverage (`@vitest/coverage-v8`) runs with per-package baseline thresholds through `pnpm test:coverage`; the roadmap checklist is covered by DTO validation, badge threshold, AI response and provider failure tests, web screen tests and a smoke E2E (demo login, existing profile, mission, message, XP). ESLint adds `react-hooks` and `jsx-a11y` rules for the web app. CI runs lint, formatting, types, coverage, `pnpm audit`, PostgreSQL tests, build, the speech sidecar and the browser suite with `coverage-report` and `playwright-report` artifacts; CodeQL and Dependabot are enabled, and `develop` requires a pull request and green checks.
-
-To pass the dependency audit the web app moved to Next.js 15 and React 19 (async `cookies()` and route `params`), and after the phase to Next.js 16 with Turbopack, which fixes a React fault that could leave a click without navigation ([ADR 0021](docs/architecture/adr/0021-nextjs-16-upgrade.md)). There is no product change, Prisma migration or provider change. See the [testing strategy](docs/development/testing-strategy.md), [ADR 0020 (quality gates)](docs/architecture/adr/0020-quality-gates.md) and the [Phase 12 implementation report](docs/development/phase12-implementation-report.md).
-
-## Phase 13 — Public demo
-
-The project is deployed as a public, evaluable demo: **https://vnic-devenger.taild97742.ts.net** (Docker Compose on a VPS behind Tailscale Funnel). It runs the mock AI provider only, so it needs no AI keys, and the Kokoro server voice. The demo adult is shared and holds fictional data only; use aliases, never real names.
-
-### Usuario demo
-
-The demo is private: the login asks for an e-mail and a password. The evaluator receives them from the author through a private channel; they are not stored in this repository. Without them the site only shows the login, the safety guide and the landing page. Login attempts are limited to five per minute per client.
-
-### Ejecución con Docker
-
-The same stack runs on any machine with `docker` (or rootless `podman`) and `docker-compose` 1.29+:
+Necesita una terminal bash con Docker, el comando `docker-compose` (con guion, versión 1.29 o posterior), `git`, `curl`, `openssl`, Node.js y `uv` o Python 3. Reserva unos 4 GB de memoria y 12 GB de disco para la primera construcción; después, `docker builder prune -a` recupera la mitad. Desde la raíz del repositorio clonado:
 
 ```bash
 cd deploy/demo
-./init-env.sh http://127.0.0.1:3100   # random secrets and .env
-./set-password.sh                     # hidden prompt, stores only a hash
-./deploy.sh <git-ref>                 # build, migrate, start, health checks
+./init-env.sh http://127.0.0.1:3100
+./set-password.sh
+TALKYTOWN_DEMO_DIR="$(git rev-parse --show-toplevel)" ./deploy.sh develop
 ```
 
-Then open `http://127.0.0.1:3100`. Redeploys, password changes, `reset-demo.sh`, Funnel, logs, rollback and troubleshooting are in the [deployment guide](docs/deployment.md) and the [stack README](deploy/demo/README.md). Decisions: [ADR 0022](docs/architecture/adr/0022-demo-credentials-rate-limiting-and-production-defaults.md) and [ADR 0024](docs/architecture/adr/0024-demo-container-deployment.md). A deployed demo is checked from outside with `pnpm e2e:demo`.
+1. `init-env.sh` crea `deploy/demo/.env` con secretos aleatorios.
+2. `set-password.sh` pide la contraseña que tú elijas, de 12 caracteres o más, y guarda solo su hash.
+3. `deploy.sh` construye, aplica las migraciones y arranca. Al terminar muestra `Deployed commit` y `Local URL`.
 
-### Screenshots
+`TALKYTOWN_DEMO_DIR` indica que se use esta copia del repositorio. `deploy.sh` la cambia a la última versión de `develop` y se niega a seguir si tienes cambios sin confirmar. Para volver a tu rama, usa `git switch develop`.
 
-Captured with `pnpm e2e:capture` from a throwaway password-mode stack, desktop 1280×800 and mobile 390×844, with fictional aliases only. The scripted walkthrough video is kept outside git.
+Abre <http://127.0.0.1:3100> y entra con el correo de `DEMO_USER_EMAIL`, que está en `deploy/demo/.env`, y tu contraseña. `./down.sh` lo detiene y `./down.sh --purge` borra también los datos. Hay más opciones en el [README del stack](deploy/demo/README.md).
 
-| Screen                             | Desktop                                                                  | Mobile                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| Login                              | [desktop](docs/screenshots/desktop-01-login.png)                         | [mobile](docs/screenshots/mobile-01-login.png)                         |
-| Child home                         | [desktop](docs/screenshots/desktop-02-child-home.png)                    | [mobile](docs/screenshots/mobile-02-child-home.png)                    |
-| Mission picker                     | [desktop](docs/screenshots/desktop-03-mission-picker.png)                | [mobile](docs/screenshots/mobile-03-mission-picker.png)                |
-| Conversation: correction and voice | [desktop](docs/screenshots/desktop-04-conversation-correction-voice.png) | [mobile](docs/screenshots/mobile-04-conversation-correction-voice.png) |
-| Rewards: XP and badges             | [desktop](docs/screenshots/desktop-05-rewards.png)                       | [mobile](docs/screenshots/mobile-05-rewards.png)                       |
-| Parent dashboard                   | [desktop](docs/screenshots/desktop-06-parent-dashboard.png)              | [mobile](docs/screenshots/mobile-06-parent-dashboard.png)              |
-| Parent: profile progress           | [desktop](docs/screenshots/desktop-07-parent-profile-progress.png)       | [mobile](docs/screenshots/mobile-07-parent-profile-progress.png)       |
-| Parent: AI providers               | [desktop](docs/screenshots/desktop-08-ai-providers.png)                  | [mobile](docs/screenshots/mobile-08-ai-providers.png)                  |
+## Testing
 
-![Conversation with a correction and the server voice controls](docs/screenshots/desktop-04-conversation-correction-voice.png)
+| Comando                                            | Qué comprueba                                                         | Necesita                 |
+| -------------------------------------------------- | --------------------------------------------------------------------- | ------------------------ |
+| `pnpm test`                                        | Reglas, API y componentes web                                         | Solo la instalación      |
+| `pnpm test:coverage`                               | Lo mismo, con umbrales de cobertura                                   | Solo la instalación      |
+| `pnpm test:db`                                     | Restricciones y transacciones de la base de datos                     | Una base de datos aparte |
+| `pnpm e2e`                                         | Recorridos en Chromium, en cinco tamaños de pantalla, y accesibilidad | Una base de datos aparte |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | Estilo y tipos                                                        | Solo la instalación      |
 
-![Parent dashboard](docs/screenshots/desktop-06-parent-dashboard.png)
+Las pruebas automáticas nunca llaman a una IA real. El 24 de diciembre de 2026, tras actualizar a Node.js 24, pasaban en GitHub Actions 1264 pruebas unitarias, HTTP y de componentes, 176 de base de datos y 121 de navegador, con 4 omitidas ([pull request 47](https://github.com/Ferveloper/talky-town/pull/47/checks)).
 
-See the [Phase 13 implementation report](docs/development/phase13-implementation-report.md).
+`pnpm test:db` borra los perfiles de la base de datos que usa. Para conservar los tuyos, crea otra y úsala solo en esa terminal:
+
+```bash
+docker compose exec -T postgres createdb -U talkytown talkytown_test
+export DATABASE_URL='postgresql://talkytown:talkytown@localhost:15432/talkytown_test?schema=public'
+pnpm db:migrate
+pnpm db:seed
+pnpm test:db
+unset DATABASE_URL
+```
+
+La estrategia está en [testing-strategy.md](docs/development/testing-strategy.md), y la preparación de `pnpm e2e`, en la [guía de la web](docs/setup/phase8-frontend-walkthrough.md).
+
+## Despliegue
+
+La demo está en **<https://vnic-devenger.taild97742.ts.net>**. Funciona en un único servidor con Docker Compose, y Tailscale Funnel le da la dirección pública con HTTPS. Solo la web es accesible desde fuera.
+
+Usa únicamente el proveedor Mock y la voz Kokoro, que se ejecuta en el mismo servidor, así que no necesita claves de IA. Cómo se despliega, actualiza y recupera está en [deployment.md](docs/deployment.md).
+
+## Usuario demo
+
+La demo pública pide un correo y una contraseña. **El autor los entrega al evaluador en privado y no están en este repositorio.** Sin ellos solo se ven la portada, la guía de uso seguro y la pantalla de acceso. Se admiten cinco intentos de acceso por minuto.
+
+Si no los tienes, usa la [ejecución local](#ejecución-local): entra sin contraseña y ofrece las mismas funciones. Solo la voz del servidor se instala aparte.
+
+La cuenta es compartida: todos los que entran ven los mismos perfiles ficticios. Usa alias, nunca nombres reales.
+
+## Capturas
+
+![Inicio del niño con su personaje, nivel, racha y misión recomendada](docs/screenshots/desktop-02-child-home.png)
+
+![Panel del adulto](docs/screenshots/desktop-06-parent-dashboard.png)
+
+Todas las pantallas, en ordenador y móvil, con alias ficticios:
+
+| Pantalla                       | Ordenador                                                            | Móvil                                                               |
+| ------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Acceso                         | [ver](docs/screenshots/desktop-01-login.png)                         | [ver](docs/screenshots/mobile-01-login.png)                         |
+| Inicio del niño                | [ver](docs/screenshots/desktop-02-child-home.png)                    | [ver](docs/screenshots/mobile-02-child-home.png)                    |
+| Elección de misión             | [ver](docs/screenshots/desktop-03-mission-picker.png)                | [ver](docs/screenshots/mobile-03-mission-picker.png)                |
+| Conversación, corrección y voz | [ver](docs/screenshots/desktop-04-conversation-correction-voice.png) | [ver](docs/screenshots/mobile-04-conversation-correction-voice.png) |
+| Recompensas                    | [ver](docs/screenshots/desktop-05-rewards.png)                       | [ver](docs/screenshots/mobile-05-rewards.png)                       |
+| Panel del adulto               | [ver](docs/screenshots/desktop-06-parent-dashboard.png)              | [ver](docs/screenshots/mobile-06-parent-dashboard.png)              |
+| Progreso de un perfil          | [ver](docs/screenshots/desktop-07-parent-profile-progress.png)       | [ver](docs/screenshots/mobile-07-parent-profile-progress.png)       |
+| Proveedores de IA              | [ver](docs/screenshots/desktop-08-ai-providers.png)                  | [ver](docs/screenshots/mobile-08-ai-providers.png)                  |
+
+## Vídeo demo
+
+![Fragmento del vídeo: el niño escribe «I likes dogs» y recibe una corrección amable](docs/screenshots/walkthrough.gif)
+
+El vídeo completo dura 2 minutos y 16 segundos y tiene narración en español, subtítulos y música. Se adjunta a la release `v1.0-tfm`, en la [página de releases](https://github.com/Ferveloper/talky-town/releases).
+
+Música: «Daily Beetle», de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licencia [Creative Commons Atribución 4.0](https://creativecommons.org/licenses/by/4.0/). Narración: voz sintética de Microsoft (`es-ES-XimenaNeural`).
+
+## Limitaciones conocidas
+
+**De la demo**
+
+- Usa el Mock, que responde con textos fijos. Sirve para ver las misiones y las recompensas, no una conversación abierta.
+- Todos los visitantes comparten un adulto. No hay registro ni cuentas separadas.
+- Hay un solo servidor, sin alta disponibilidad ni copias de seguridad de los datos.
+
+**Técnicas**
+
+- Cerrar sesión borra la cookie, pero no anula el token ya emitido, que caduca en un máximo de dos horas.
+- Los límites de peticiones se guardan en memoria, así que solo valen para una instancia de la API.
+- El dictado depende del navegador, y el reconocimiento de voz falla más con niños pequeños que con adultos, según los [estudios consultados](docs/research/realtime-voice.md).
+- Las misiones y la seguridad usan listas y reglas finitas: una respuesta válida puede no avanzar, una frase inofensiva puede bloquearse y una inadecuada puede pasar.
+
+**Sin medir**
+
+- Los proveedores reales se han probado poco. Hay una sola prueba manual completa, con un modelo local (Qwen3-4B): tardó entre 14 y 22 segundos por respuesta y no corrigió «I likes dogs». No hay ninguna registrada con un servicio de pago en la nube.
+- No se ha probado con niños: no se conoce su efecto en el aprendizaje ni cuánto acierta el dictado con ellos.
+- No hay pruebas de carga, ni en Firefox, Safari o dispositivos táctiles reales, ni una revisión manual con lector de pantalla.
+
+## Roadmap futuro
+
+1. **Voz en tiempo real.** Está estudiada en el [ADR 0023](docs/architecture/adr/0023-realtime-voice.md), en estado _Proposed_: no hay nada implementado.
+2. **Cuentas por adulto**, con consentimiento parental.
+3. **Más misiones y más idiomas.**
+4. **Proveedores reales en la demo.**
+
+## Documentación
+
+El [índice de documentación](docs/README.md) reúne todos los documentos técnicos, en su mayoría en inglés. Para evaluar el proyecto, lo más útil es:
+
+- [Arquitectura](docs/architecture.md) y [decisiones (ADR)](docs/architecture/adr/README.md)
+- [Proveedores de IA](docs/ai-providers.md) y [prompts](docs/prompts.md)
+- [Seguridad infantil](docs/safety.md) y [gamificación](docs/gamification.md)
+- [Pruebas](docs/development/testing-strategy.md) y [despliegue](docs/deployment.md)
+- [Historia por fases](docs/development/phase-history.md), con los informes de cada una
+
+## Licencia
+
+[MIT](LICENSE).

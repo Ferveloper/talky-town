@@ -36,7 +36,7 @@ Use the following stack unless explicitly instructed otherwise:
 - Monorepo: pnpm workspaces + Turborepo
 - Frontend: Next.js + TypeScript
 - UI: Tailwind CSS + shadcn/ui
-- Animation: Framer Motion and/or Lottie
+- Animation: CSS transitions and keyframes in `apps/web/app/globals.css`, with `prefers-reduced-motion` support (no animation library)
 - Backend: NestJS + TypeScript
 - Database: PostgreSQL
 - ORM: Prisma

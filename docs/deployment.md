@@ -5,21 +5,21 @@ This guide explains how the public TalkyTown demo is deployed, operated and reco
 ```txt
 Internet ── Tailscale Funnel (HTTPS) ──▶ 127.0.0.1:3100 ──▶ web (Next.js, BFF)
                                                              │  internal network only
-                                                             ├──▶ api (NestJS) ──▶ postgres
-                                                             └──▶ speech (Kokoro) ◀── api
+                                                             └──▶ api (NestJS) ──▶ postgres
+                                                                       └───────▶ speech (Kokoro)
 ```
 
 Only `web` publishes a port, and only on the loopback interface. The browser never talks to the API: it calls the BFF on its own origin ([ADR 0013](architecture/adr/0013-frontend-bff-and-demo-session.md)).
 
 ## Requirements
 
-| Item         | Needed                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| Host         | Linux, ARM64 or AMD64, about 2.5 CPU and 4 GB of RAM free for the stack (limits are in compose).  |
-| Container    | `docker` or rootless `podman` with a Docker socket, and `docker-compose` 1.29 or newer.           |
-| Tools        | `git`, `curl`, `openssl`, `node` 20 (for the password hash) and `uv` or `python3` (voice models). |
-| Network      | Outbound access for the first build and the model download; none at runtime.                      |
-| Public HTTPS | Tailscale Funnel (or any reverse proxy) forwarding to `127.0.0.1:3100`.                           |
+| Item         | Needed                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| Host         | Linux, ARM64 or AMD64, about 2.5 CPU and 4 GB of RAM free for the stack (limits are in compose). |
+| Container    | `docker` or rootless `podman` with a Docker socket, and `docker-compose` 1.29 or newer.          |
+| Tools        | `git`, `curl`, `openssl`, `node` (for the password hash) and `uv` or `python3` (voice models).   |
+| Network      | Outbound access for the first build and the model download; none at runtime.                     |
+| Public HTTPS | Tailscale Funnel (or any reverse proxy) forwarding to `127.0.0.1:3100`.                          |
 
 No AI key is needed or accepted: the demo has no cloud or local provider configured.
 
@@ -56,7 +56,7 @@ Port **3100** on the loopback interface is reserved for the Funnel demo: nothing
 3. Deploy a git ref. The script checks it out in the deployment clone, downloads and verifies the Kokoro models, builds the images, starts postgres, the one-shot migration and seed, the API, the web app and the sidecar, waits until each is healthy and requests `/login`.
 
    ```bash
-   ./deploy.sh feat/phase-13-deployment
+   ./deploy.sh develop
    ```
 
 4. Publish the loopback port with Funnel (once): `tailscale funnel --bg 3100`. Check with `tailscale funnel status`.
